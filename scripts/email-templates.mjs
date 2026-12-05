@@ -11,13 +11,15 @@ export function authTemplates(site) {
   const t = (subject, parts) => ({ subject, html: renderEmail({ siteUrl: site, ...parts }) });
 
   return {
-    invite: t("{{ .Data.inviter_name }} liberou seu acesso ao sistema da Extend", {
-      preheader: "Crie sua senha para entrar. O convite vale até {{ .Data.expires_label }}.",
-      title: "Seu lugar na equipe já está reservado",
+    invite: t("{{ if .Data.full_name }}{{ .Data.full_name }}, seu convite para o Hub da Extend{{ else }}Seu convite para o Hub da Extend{{ end }}", {
+      preheader: "Seu convite chegou. Crie sua senha e comece a usar o Hub da Extend.",
+      eyebrow: "UM CONVITE PARA VOCÊ",
+      title: "Boas-vindas à Extend",
       body: [
         HELLO,
-        "<strong>{{ .Data.inviter_name }}</strong> convidou você para o sistema interno da Agência Extend. É nele que a equipe organiza demandas, clientes, aprovações e treinamentos do dia a dia.",
-        "Falta só criar sua senha. Leva menos de um minuto.",
+        "<strong>{{ if .Data.inviter_name }}{{ .Data.inviter_name }}{{ else }}A equipe da Extend{{ end }}</strong> preparou seu convite para o <strong>Hub da Agência Extend</strong>.",
+        "{{ if .Data.portal_client }}Um espaço para acompanhar seu projeto, aprovar conteúdos e consultar os materiais que a nossa equipe compartilha com você.{{ else }}Nosso espaço para conectar a equipe, organizar projetos e acompanhar cada entrega. Suas demandas, clientes e próximos passos ficam reunidos em um só lugar.{{ end }}",
+        "Para começar, crie sua senha no botão abaixo. Nos próximos acessos, use o e-mail indicado neste convite.",
       ],
       pass: {
         name: NAME,
@@ -26,10 +28,10 @@ export function authTemplates(site) {
           ["E-mail de acesso", "{{ .Email }}"],
           ["Convite válido até", "{{ .Data.expires_label }}"],
         ],
-        state: { label: "Aguardando sua senha", tone: "brand" },
+        state: { label: "Convite pessoal", tone: "brand" },
       },
-      cta: { label: "Criar minha senha", href: "{{ .Data.invite_url }}" },
-      note: "O link é pessoal e funciona uma vez. Não esperava este convite? Ignore este e-mail: ninguém entra na sua conta sem a senha que você criar.",
+      cta: { label: "Criar senha e acessar", href: "{{ .Data.invite_url }}" },
+      note: "Este convite é pessoal, vale por 7 dias e pode ser usado uma única vez. Não compartilhe o link. Se precisar de ajuda, fale com quem convidou você. Não reconhece o convite? Ignore esta mensagem.",
     }),
 
     recovery: t("Crie uma nova senha no sistema da Extend", {

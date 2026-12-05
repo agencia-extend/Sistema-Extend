@@ -1,5 +1,11 @@
 # 06 — Decisões e pendências
 
+## Revisão de convites e operação (30/11/2026)
+
+Diagnóstico atualizado em [19-revisao-convites-2026-11-30.md](19-revisao-convites-2026-11-30.md): o Titan bloqueia os convites por SPF inválido no DNS da HostGator. Correção do DNS adiada a pedido do usuário; envio real ainda pendente. Modelos de e-mail personalizados com a identidade da Extend aplicados, mensagens de falha melhoradas e cadastro público fechado no Supabase. Revisão com 258 testes unitários, build e publicação em produção concluídos.
+
+Verificação adicional: `e2e/49-convite-aceite.spec.ts` passou em desktop e celular na versão publicada (2/2): expiração, aceite com criação de senha, entrada, uso único e bloqueio de acesso administrativo. A entrega SMTP continua dependendo do SPF.
+
 ## Decisões tomadas na reunião (10/11/2026)
 - Um sistema único para todos os setores (não um sistema de tráfego à parte).
 - Prioridade: demandas do tráfego (Luiz) e de conteúdo/mídias (Jacque) primeiro; comercial depois.

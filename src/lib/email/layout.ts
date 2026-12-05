@@ -11,6 +11,7 @@ export type EmailParts = {
   siteUrl: string;
   /** Linha que aparece ao lado do assunto na caixa de entrada. */
   preheader: string;
+  eyebrow?: string;
   title: string;
   /** Parágrafos em HTML simples (strong, a, ol/li). */
   body: string[];
@@ -52,23 +53,25 @@ function pass(p: NonNullable<EmailParts["pass"]>): string {
     .map(
       ([label, value]) => `
                   <tr>
-                    <td style="padding:3px 16px 3px 0;font-size:13px;line-height:1.5;color:${C.muted};white-space:nowrap;vertical-align:top;">${label}</td>
-                    <td style="padding:3px 0;font-size:13px;line-height:1.5;color:${C.ink};word-break:break-word;">${value}</td>
+                    <td class="detail-label" style="padding:5px 16px 5px 0;font-size:13px;line-height:1.5;color:${C.muted};vertical-align:top;">${label}</td>
+                    <td class="detail-value" style="padding:5px 0;font-size:13px;line-height:1.5;color:${C.ink};word-break:break-word;overflow-wrap:anywhere;">${value}</td>
                   </tr>`,
     )
     .join("");
   return `
           <tr>
-            <td style="padding:4px 32px 8px;">
+            <td class="email-pad" style="padding:4px 36px 8px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${C.line};border-radius:12px;border-collapse:separate;">
                 <tr>
                   <td width="6" style="width:6px;background:${t.bar};border-radius:12px 0 0 12px;font-size:0;line-height:0;">&nbsp;</td>
-                  <td style="padding:18px 20px;">
+                  <td style="padding:22px 20px;background:#F8FAFD;border-radius:0 12px 12px 0;">
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                       <tr>
-                        <td style="font-family:${HEAD};font-size:18px;font-weight:600;line-height:1.3;color:${C.ink};padding-bottom:4px;">${p.name}</td>
-                        <td align="right" style="vertical-align:top;">
-                          <span style="display:inline-block;padding:3px 10px;border-radius:999px;background:${t.bg};color:${t.fg};font-size:12px;font-weight:600;line-height:1.5;white-space:nowrap;">${p.state.label}</span>
+                        <td style="font-family:${HEAD};font-size:20px;font-weight:600;line-height:1.35;color:${C.ink};padding-bottom:10px;word-break:break-word;">${p.name}</td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span style="display:inline-block;padding:4px 10px;border-radius:6px;background:${t.bg};color:${t.fg};font-size:12px;font-weight:600;line-height:1.5;">${p.state.label}</span>
                         </td>
                       </tr>
                     </table>
@@ -85,12 +88,12 @@ export function renderEmail(e: EmailParts): string {
   const site = e.siteUrl.replace(/\/$/, "");
   const host = site.replace(/^https?:\/\//, "");
   const paragraphs = e.body
-    .map((p) => (p.startsWith("<ol") ? p : `<p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:${C.body};">${p}</p>`))
+    .map((p) => (/^<(ol|ul)\b/.test(p) ? p : `<p style="margin:0 0 16px;font-size:15px;line-height:1.75;color:${C.body};">${p}</p>`))
     .join("\n              ");
   const code = e.code
     ? `
           <tr>
-            <td style="padding:4px 32px 12px;">
+            <td class="email-pad" style="padding:4px 36px 12px;">
               <div style="display:inline-block;padding:14px 22px;border-radius:12px;background:${C.blueSoft};font-family:${HEAD};font-size:30px;font-weight:600;letter-spacing:6px;color:${C.ink};">${e.code}</div>
             </td>
           </tr>`
@@ -98,10 +101,10 @@ export function renderEmail(e: EmailParts): string {
   const cta = e.cta
     ? `
           <tr>
-            <td style="padding:12px 32px 4px;">
-              <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-                <td style="border-radius:10px;background:${C.blue};">
-                  <a href="${e.cta.href}" style="display:inline-block;padding:13px 24px;font-family:${FONT};font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px;">${e.cta.label}</a>
+            <td class="email-pad" style="padding:24px 36px 4px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+                <td align="center" bgcolor="${C.blue}" style="border-radius:10px;background:${C.blue};mso-padding-alt:16px 24px;">
+                  <a href="${e.cta.href}" style="display:block;padding:16px 24px;font-family:${FONT};font-size:15px;font-weight:600;line-height:1.4;color:#ffffff;text-decoration:none;border-radius:10px;">${e.cta.label}</a>
                 </td>
               </tr></table>
             </td>
@@ -110,13 +113,13 @@ export function renderEmail(e: EmailParts): string {
   const note = e.note
     ? `
           <tr>
-            <td style="padding:16px 32px 0;font-size:13px;line-height:1.6;color:${C.muted};">${e.note}</td>
+            <td class="email-pad" style="padding:20px 36px 0;font-size:13px;line-height:1.65;color:${C.muted};">${e.note}</td>
           </tr>`
     : "";
   const fallback = e.cta
     ? `
           <tr>
-            <td style="padding:16px 32px 0;font-size:12px;line-height:1.6;color:${C.muted};">
+            <td class="email-pad" style="padding:16px 36px 0;font-size:12px;line-height:1.6;color:${C.muted};">
               Se o botão não abrir, copie este endereço no navegador:<br>
               <a href="${e.cta.href}" style="color:${C.blue};word-break:break-all;">${e.cta.href}</a>
             </td>
@@ -131,39 +134,55 @@ export function renderEmail(e: EmailParts): string {
   <meta name="color-scheme" content="light only">
   <meta name="supported-color-schemes" content="light">
   <title>${e.title}</title>
+  <style>
+    @media only screen and (max-width:480px) {
+      .email-outer { padding:16px 8px !important; }
+      .email-pad { padding-left:22px !important; padding-right:22px !important; }
+      .email-title { font-size:28px !important; }
+      .detail-label, .detail-value { display:block !important; width:auto !important; }
+      .detail-label { padding:10px 0 0 !important; font-size:12px !important; }
+      .detail-value { padding:2px 0 0 !important; }
+    }
+  </style>
 </head>
 <body style="margin:0;padding:0;background:${C.page};font-family:${FONT};color:${C.ink};-webkit-text-size-adjust:100%;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${e.preheader}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page};padding:28px 12px;">
+  <table role="presentation" class="email-outer" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page};padding:40px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid ${C.line};border-radius:16px;border-collapse:separate;overflow:hidden;">
+        <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;table-layout:fixed;background:#ffffff;border:1px solid ${C.line};border-radius:16px;border-collapse:separate;overflow:hidden;">
           <tr>
-            <td style="padding:26px 32px 22px;">
-              <a href="${site}" style="text-decoration:none;"><img src="${site}/brand/logo.png" width="150" alt="Agência Extend" style="display:block;width:150px;height:auto;border:0;font-family:${HEAD};font-size:20px;font-weight:600;color:${C.blue};"></a>
+            <td class="email-pad" style="padding:30px 36px;background:#F8FAFD;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+                <td><a href="${site}" style="text-decoration:none;"><img src="${site}/brand/logo.png" width="150" alt="Agência Extend" style="display:block;width:150px;height:auto;border:0;font-family:${HEAD};font-size:20px;font-weight:600;color:${C.blue};"></a></td>
+                <td align="right" style="font-size:10px;line-height:1.6;font-weight:700;letter-spacing:2px;color:${C.muted};">HUB<br>EXTEND</td>
+              </tr></table>
             </td>
           </tr>
           <tr><td style="height:3px;background:#F7931E;background-image:linear-gradient(90deg,#FFB800,#F7931E);font-size:0;line-height:0;">&nbsp;</td></tr>
           <tr>
-            <td style="padding:30px 32px 6px;">
-              <h1 style="margin:0 0 16px;font-family:${HEAD};font-size:24px;font-weight:600;line-height:1.25;color:${C.ink};">${e.title}</h1>
+            <td class="email-pad" style="padding:34px 36px 6px;">
+              <p style="margin:0 0 12px;font-size:11px;font-weight:700;line-height:1.5;letter-spacing:1.8px;color:${C.blue};">${e.eyebrow ?? "AGÊNCIA EXTEND · HUB"}</p>
+              <h1 class="email-title" style="margin:0 0 24px;font-family:${HEAD};font-size:32px;font-weight:600;line-height:1.2;letter-spacing:-0.6px;color:${C.ink};">${e.title}</h1>
               ${paragraphs}
             </td>
           </tr>${e.pass ? pass(e.pass) : ""}${code}${cta}${note}${fallback}
           <tr>
-            <td style="padding:28px 32px 28px;">
+            <td class="email-pad" style="padding:28px 36px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${C.line};">
                 <tr>
                   <td style="padding-top:18px;font-size:12px;line-height:1.6;color:${C.muted};">
-                    Sistema interno da Agência Extend<br>
+                    <strong style="color:${C.ink};">Agência Extend</strong> · Pessoas, projetos e resultados.<br>
                     <a href="${site}" style="color:${C.muted};">${host}</a> &nbsp;|&nbsp; <a href="${site}/privacidade" style="color:${C.muted};">Política de Privacidade</a><br>
-                    Você recebeu este e-mail porque este endereço está cadastrado no sistema da equipe.
+                    Esta mensagem está relacionada ao seu acesso ao Hub da Extend.
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
         </table>
+        <!--[if mso]></td></tr></table><![endif]-->
       </td>
     </tr>
   </table>

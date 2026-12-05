@@ -19,6 +19,8 @@ const pass = required("SMTP_PASS");
 const ref = new URL(required("NEXT_PUBLIC_SUPABASE_URL")).hostname.split(".")[0];
 
 const body = {
+  // Sistema interno: novas contas somente pelo convite administrativo.
+  disable_signup: true,
   site_url: site,
   uri_allow_list: `${site}/**,http://localhost:3000/**,http://localhost:3100/**`,
   smtp_host: process.env.SMTP_HOST || "smtp.titan.email",

@@ -36,6 +36,11 @@ describe("layout dos e-mails", () => {
       ["confirmation", "email_change", "email_changed_notification", "invite", "magic_link", "password_changed_notification", "reauthentication", "recovery"].sort(),
     );
     expect(t.invite.html).toContain('href="{{ .Data.invite_url }}"');
+    expect(t.invite.html).toContain("{{ if .Data.portal_client }}");
+    expect(t.invite.html).toContain("{{ .Data.inviter_name }}");
+    expect(t.invite.html).toContain("{{ .Data.role_name }}");
+    expect(t.invite.html).toContain("{{ .Data.expires_label }}");
+    expect(t.invite.subject).toContain("{{ .Data.full_name }}");
     expect(t.recovery.html).toContain(`${SITE}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=recovery&amp;next=/definir-senha`);
     expect(t.reauthentication.html).toContain("{{ .Token }}");
     for (const { subject, html } of Object.values(t) as { subject: string; html: string }[]) {

@@ -5,4 +5,5 @@ test-results
 playwright-report
 .next
 node_modules
+.claude
 .tmp-sync

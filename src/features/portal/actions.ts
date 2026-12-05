@@ -93,7 +93,8 @@ export const resendPortalInvite = defineAction({ schema: portalInvitationIdSchem
   const { data, error } = await sendInvite(updated, token, { inviterName: user.fullName, roleName: `Área do cliente de ${await clientName(clientId)}` });
   if (error || !data.user) {
     console.error("[resendPortalInvite]", error?.code ?? error?.status);
-    return fail("unknown", "Não foi possível reenviar o convite agora. Tente novamente.");
+    const mapped = inviteErrorMessage(error);
+    return fail(mapped.code, mapped.message);
   }
   await admin.from("invitations").update({ user_id: data.user.id }).eq("id", id);
   revalidatePath(page(clientId));

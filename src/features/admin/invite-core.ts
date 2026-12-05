@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { publicEnv } from "@/lib/env";
 import { formatDateTime } from "@/domain/shared/dates";
+export { inviteErrorMessage } from "@/domain/invitations/errors";
 
 /** Núcleo do convite (equipe e área do cliente): código, prazo, conta pendente e e-mail do Supabase. */
 export const INVITE_DAYS = 7;
@@ -37,6 +38,7 @@ export async function sendInvite(inv: InvitationRow, token: string, ctx: { invit
       invitation_id: inv.id,
       role_id: inv.role_id,
       full_name: inv.full_name,
+      portal_client: Boolean(inv.portal_client_id),
       invite_url: acceptUrl(token),
       inviter_name: ctx.inviterName,
       role_name: ctx.roleName,
@@ -52,11 +54,4 @@ export async function removePendingAccount(userId: string | null) {
   const { data: profile } = await admin.from("profiles").select("is_active").eq("id", userId).maybeSingle();
   if (!profile || profile.is_active) return;
   await admin.auth.admin.deleteUser(userId);
-}
-
-/** Erro do Supabase ao enviar o convite → mensagem para a tela. */
-export function inviteErrorMessage(error: { code?: string; status?: number; message?: string } | null): { code: "conflict" | "business_rule" | "unknown"; message: string } {
-  if (error?.code === "email_exists" || /already been registered/i.test(error?.message ?? "")) return { code: "conflict", message: "Este e-mail já tem uma conta no sistema." };
-  if (error?.status === 429) return { code: "business_rule", message: "Limite de e-mails do servidor atingido. Tente novamente em alguns minutos." };
-  return { code: "unknown", message: "Não foi possível enviar o convite agora. Tente novamente." };
 }

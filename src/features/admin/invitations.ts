@@ -13,7 +13,7 @@ import { sendEmail } from "@/lib/email/send";
 import { portalWelcomeEmail, welcomeEmail } from "@/lib/email/messages";
 import { PRIVACY_VERSION } from "@/domain/privacy";
 import { invitationIdSchema, inviteSchema } from "./schemas";
-import { SECRET_MISSING, expiresAt, hashToken, newToken, removePendingAccount, sendInvite, type InvitationRow } from "./invite-core";
+import { SECRET_MISSING, expiresAt, hashToken, inviteErrorMessage, newToken, removePendingAccount, sendInvite, type InvitationRow } from "./invite-core";
 
 async function inviteContext(roleId: string, inviterName: string) {
   const supabase = await createClient();
@@ -61,12 +61,9 @@ export const inviteUser = defineAction({ schema: inviteSchema, permission: "user
   const { data, error } = await sendInvite(inv, token, ctx);
   if (error || !data.user) {
     await admin.from("invitations").delete().eq("id", inv.id);
-    if (error?.code === "email_exists" || /already been registered/i.test(error?.message ?? "")) {
-      return fail("conflict", "Este e-mail já tem uma conta no sistema.");
-    }
-    if (error?.status === 429) return fail("business_rule", "Limite de e-mails do servidor atingido. Tente novamente em alguns minutos.");
     console.error("[inviteUser]", error?.code ?? error?.status);
-    return fail("unknown", "Não foi possível enviar o convite agora. Tente novamente.");
+    const mapped = inviteErrorMessage(error);
+    return fail(mapped.code, mapped.message);
   }
   await admin.from("invitations").update({ user_id: data.user.id }).eq("id", inv.id);
   // Convite para um nome do Trello: ao aceitar, os cards daquele nome passam para a pessoa.
@@ -106,7 +103,8 @@ export const resendInvitation = defineAction({ schema: invitationIdSchema, permi
   const { data, error } = await sendInvite(updated, token, await inviteContext(updated.role_id!, user.fullName));
   if (error || !data.user) {
     console.error("[resendInvitation]", error?.code ?? error?.status);
-    return fail("unknown", "Não foi possível reenviar o convite agora. Tente novamente.");
+    const mapped = inviteErrorMessage(error);
+    return fail(mapped.code, mapped.message);
   }
   await admin.from("invitations").update({ user_id: data.user.id }).eq("id", id);
   revalidatePath("/configuracoes/usuarios");
