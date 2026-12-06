@@ -5,6 +5,9 @@ import { todayKey } from "@/domain/media";
 import { formatBRL } from "@/domain/shared/money";
 import { getAdsReport, getModuleAccounts } from "@/features/ads/module-queries";
 import { CampaignsTable } from "@/features/ads/components/module/campaigns-table";
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { FiltersRow, NoAccounts } from "../filters-row";
 
 export const metadata: Metadata = { title: "Campanhas" };
@@ -21,6 +24,9 @@ export default async function AnunciosCampanhasPage({ searchParams }: { searchPa
   return (
     <>
       <FiltersRow filters={filters} accounts={all} />
+      {user.permissions["ads.manage"] && all.some((a) => a.canManage) && (
+        <Link href="/anuncios/campanhas/nova" className={buttonVariants({ size: "sm" }) + " justify-self-start"}><Plus aria-hidden="true" /> Nova campanha</Link>
+      )}
       <p className="text-sm text-muted-foreground">
         {campaigns.length} {campaigns.length === 1 ? "campanha" : "campanhas"} · {formatBRL(spend)} investidos
       </p>

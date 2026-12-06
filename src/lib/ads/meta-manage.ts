@@ -12,7 +12,7 @@ export class MetaManageError extends Error {
   }
 }
 
-async function post<T>(path: string, token: string, params: Record<string, string>): Promise<T> {
+export async function metaPost<T>(path: string, token: string, params: Record<string, string>): Promise<T> {
   let res: Response;
   try {
     res = await fetch(graph(path), {
@@ -40,11 +40,11 @@ export async function metaUpdate(token: string, externalId: string, changes: { s
   if (changes.status) params.status = changes.status;
   if (changes.name) params.name = changes.name;
   if (changes.dailyBudgetCents != null) params.daily_budget = String(changes.dailyBudgetCents);
-  await post(`/${externalId}`, token, params);
+  await metaPost(`/${externalId}`, token, params);
 }
 
 /** Duplica campanha (com conjuntos e anúncios) ou conjunto; a cópia nasce pausada. Devolve o id da cópia. */
 export async function metaDuplicate(token: string, level: "campaign" | "adset", externalId: string): Promise<string | null> {
-  const r = await post<{ copied_campaign_id?: string; copied_adset_id?: string }>(`/${externalId}/copies`, token, { deep_copy: "true", status_option: "PAUSED" });
+  const r = await metaPost<{ copied_campaign_id?: string; copied_adset_id?: string }>(`/${externalId}/copies`, token, { deep_copy: "true", status_option: "PAUSED" });
   return level === "campaign" ? (r.copied_campaign_id ?? null) : (r.copied_adset_id ?? null);
 }
