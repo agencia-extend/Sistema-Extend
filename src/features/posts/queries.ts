@@ -142,3 +142,11 @@ export async function listReadyToSchedule(clientId?: string | null): Promise<Rea
     }))
     .sort((a, b) => (a.postOn ?? "9999").localeCompare(b.postOn ?? "9999"));
 }
+
+/** Programações de uma demanda (seção Publicação do card, como no HubSystem): todas, da mais recente para a mais antiga. */
+export async function getTaskPosts(taskId: string): Promise<PostRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("post_schedules").select(SELECT).eq("task_id", taskId).order("scheduled_at", { ascending: false }).limit(50);
+  if (error) throw error;
+  return toRows((data ?? []) as unknown as Raw[]);
+}

@@ -14,6 +14,7 @@ import { TaskFields } from "./task-fields";
 import { TaskDescription } from "./task-description";
 import { TaskChecklist } from "./task-checklist";
 import { TaskAttachments } from "./task-attachments";
+import { TaskPublishing } from "@/features/posts/components/task-publishing";
 import { driveReady } from "@/features/drive/queries";
 import { TaskComments } from "./task-comments";
 import { TaskTime } from "./task-time";
@@ -95,6 +96,9 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
               canEdit={canManage}
               canAssign={canAssign}
             />
+          )}
+          {content && task.clientId && (user.permissions["content.publish"] || user.permissions["content.read"]) && (
+            <TaskPublishing task={{ id, title: task.title, clientId: task.clientId }} content={{ format: content.format, caption: content.caption, postOn: content.postOn }} canPublish={Boolean(user.permissions["content.publish"])} />
           )}
           <TaskDescription id={id} value={task.description} canEdit={canManage} />
           <TaskChecklist taskId={id} items={extras.checklist} canEdit={canManage} />
