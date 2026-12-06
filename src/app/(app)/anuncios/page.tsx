@@ -51,7 +51,7 @@ export default async function AnunciosPage({ searchParams }: { searchParams: Pro
           <h2 id="top-campanhas" className="text-sm font-semibold">Campanhas com mais investimento</h2>
           <Link href={`/anuncios/campanhas?${query}`} className="text-sm font-medium text-primary hover:underline">Ver todas as campanhas</Link>
         </div>
-        <CampaignsTable rows={report.campaigns.slice(0, 5)} label="Campanhas com mais investimento" empty="Nenhuma campanha no ar nem com gasto nestes filtros." />
+        <CampaignsTable rows={report.campaigns.slice(0, 5)} label="Campanhas com mais investimento" empty="Nenhuma campanha no ar nem com gasto nestes filtros." query={adsQuery({ ...filters, clientId: undefined, accountId: undefined })} />
       </section>
     </>
   );

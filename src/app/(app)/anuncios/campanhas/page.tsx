@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requirePermission } from "@/lib/auth/dal";
-import { parseAdsFilters } from "@/domain/ads/filters";
+import { adsQuery, parseAdsFilters } from "@/domain/ads/filters";
 import { todayKey } from "@/domain/media";
 import { formatBRL } from "@/domain/shared/money";
 import { getAdsReport, getModuleAccounts } from "@/features/ads/module-queries";
@@ -24,7 +24,7 @@ export default async function AnunciosCampanhasPage({ searchParams }: { searchPa
       <p className="text-sm text-muted-foreground">
         {campaigns.length} {campaigns.length === 1 ? "campanha" : "campanhas"} · {formatBRL(spend)} investidos
       </p>
-      <CampaignsTable rows={campaigns} label="Campanhas" empty="Nenhuma campanha no ar nem com gasto nestes filtros." showClient={!filters.clientId} />
+      <CampaignsTable rows={campaigns} label="Campanhas" empty="Nenhuma campanha no ar nem com gasto nestes filtros." showClient={!filters.clientId} query={adsQuery({ ...filters, clientId: undefined, accountId: undefined })} />
     </>
   );
 }

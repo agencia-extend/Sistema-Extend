@@ -13,7 +13,8 @@ const money = (c: number | null) => (c === null ? "—" : formatBRL(c));
  * Tabela de campanhas (como a MetricsTable do HubSystem): nome com cliente e conta, situação, orçamento, números do
  * período e "Ajustar" (pausar, ativar, orçamento, renomear e duplicar) para quem cuida do tráfego do cliente.
  */
-export function CampaignsTable({ rows, label, empty, showClient = true }: { rows: ModuleCampaign[]; label: string; empty: string; showClient?: boolean }) {
+/** `query`: filtros atuais (período, status), levados ao detalhe da campanha. */
+export function CampaignsTable({ rows, label, empty, showClient = true, query = "" }: { rows: ModuleCampaign[]; label: string; empty: string; showClient?: boolean; query?: string }) {
   if (!rows.length) return <p className="rounded-xl border border-dashed bg-surface px-4 py-6 text-sm text-muted-foreground">{empty}</p>;
   const withRoas = rows.some((r) => r.totals.purchase_value_cents > 0);
   return (
@@ -40,7 +41,7 @@ export function CampaignsTable({ rows, label, empty, showClient = true }: { rows
             return (
               <tr key={c.id} className="align-top hover:bg-muted/30">
                 <th scope="row" className="max-w-64 min-w-52 px-4 py-2.5 text-left font-normal">
-                  <span className="block font-medium break-words">{c.name}</span>
+                  <Link href={`/anuncios/campanhas/${c.id}${query ? `?${query}` : ""}`} className="block font-medium break-words hover:underline">{c.name}</Link>
                   <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                     <StatusDot status={c.status} />
                     {showClient && (c.clientId ? <Link href={`/clientes/${c.clientId}/anuncios`} className="hover:underline">{c.clientName}</Link> : <span>Sem cliente</span>)}

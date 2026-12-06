@@ -204,3 +204,79 @@ export async function getModuleAdSets(f: AdsFilters, today: string): Promise<{ s
     .sort((x, y) => y.totals.spend_cents - x.totals.spend_cents || x.name.localeCompare(y.name, "pt-BR"));
   return { sets: rows, hasData: (count ?? 0) > 0 };
 }
+
+export type CampaignDetail = {
+  campaign: ModuleCampaign & { lifetimeBudgetCents: number | null; startsAt: string | null; endsAt: string | null; lastSeenAt: string; provider: string };
+  totals: Totals;
+  previous: Totals;
+  series: { period: string; spend: number; results: number; clicks: number }[];
+  sets: ModuleAdSet[];
+  /** Anúncios da campanha agrupados pelo conjunto (null = sem conjunto sincronizado). */
+  adsBySet: Map<string | null, ModuleAd[]>;
+};
+
+/** Detalhe da campanha (como no HubSystem): números do período comparados, série, conjuntos e anúncios dela. */
+export async function getCampaignDetail(id: string, f: AdsFilters, today: string): Promise<CampaignDetail | null> {
+  const supabase = await createClient();
+  const { data: c } = await supabase
+    .from("ad_campaigns")
+    .select("id, ad_account_id, external_id, name, objective, effective_status, daily_budget_cents, lifetime_budget_cents, starts_at, ends_at, last_seen_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (!c) return null;
+  const account = (await getModuleAccounts(today)).find((a) => a.id === c.ad_account_id);
+  if (!account) return null;
+  const { data: accRow } = await supabase.from("ad_accounts").select("provider").eq("id", account.id).single();
+  const [{ data: ins }, { data: sets }, { data: ads }, { data: setIns }, { data: adIns }] = await Promise.all([
+    supabase.from("ad_insights_daily").select("*").eq("ad_account_id", account.id).eq("level", "campaign").eq("object_external_id", c.external_id).gte("date", f.prevFrom).lte("date", f.to).limit(5000),
+    supabase.from("ad_sets").select("id, external_id, name, effective_status, optimization_goal, daily_budget_cents, lifetime_budget_cents").eq("campaign_id", c.id),
+    supabase.from("ads").select("id, ad_set_id, external_id, name, effective_status, thumbnail_url, review_feedback").eq("campaign_id", c.id),
+    supabase.from("ad_insights_daily").select("*").eq("ad_account_id", account.id).eq("level", "adset").gte("date", f.from).lte("date", f.to).limit(20000),
+    supabase.from("ad_insights_daily").select("*").eq("ad_account_id", account.id).eq("level", "ad").gte("date", f.from).lte("date", f.to).limit(20000),
+  ]);
+  const inRange = (d: string, from: string, to: string) => d >= from && d <= to;
+  const rows = ins ?? [];
+  const totals = sumDays(rows.filter((r) => inRange(r.date, f.from, f.to)) as never);
+  const previous = sumDays(rows.filter((r) => inRange(r.date, f.prevFrom, f.prevTo)) as never);
+  const series = periodGroups(f.from, f.to, f.group).map((g) => {
+    const t = sumDays(rows.filter((r) => inRange(r.date, f.from, f.to) && groupKey(r.date, f.group) === g) as never);
+    return { period: groupLabel(g, f.group), spend: t.spend_cents, results: resultsOf(t), clicks: t.link_clicks || t.clicks };
+  });
+  const kind = resultKind(c.objective, totals);
+  const base = { accountName: account.name, clientId: account.clientId, clientName: account.clientName, campaignName: c.name };
+  const moduleSets = (sets ?? [])
+    .filter((s) => statusMatches(s.effective_status, f.status))
+    .map((s): ModuleAdSet => {
+      const t = sumDays((setIns ?? []).filter((r) => r.object_external_id === s.external_id) as never);
+      const k = resultKind(c.objective, t);
+      return {
+        ...base, id: s.id, name: s.name, status: s.effective_status, optimizationGoal: s.optimization_goal,
+        dailyBudgetCents: s.daily_budget_cents === null ? null : n(s.daily_budget_cents), lifetimeBudgetCents: s.lifetime_budget_cents === null ? null : n(s.lifetime_budget_cents),
+        totals: t, kind: k, kpis: kpis(t, k),
+      };
+    })
+    .sort((x, y) => y.totals.spend_cents - x.totals.spend_cents || x.name.localeCompare(y.name, "pt-BR"));
+  const known = new Set(moduleSets.map((s) => s.id));
+  const adsBySet = new Map<string | null, ModuleAd[]>();
+  for (const a of (ads ?? []).filter((x) => statusMatches(x.effective_status, f.status))) {
+    const t = sumDays((adIns ?? []).filter((r) => r.object_external_id === a.external_id) as never);
+    const k = resultKind(c.objective, t);
+    const row: ModuleAd = {
+      id: a.id, name: a.name, status: a.effective_status, thumbnailUrl: a.thumbnail_url, reviewFeedback: a.review_feedback, campaignName: c.name,
+      accountName: account.name, clientId: account.clientId, clientName: account.clientName, totals: t, kind: k, kpis: kpis(t, k),
+    };
+    const key = a.ad_set_id && known.has(a.ad_set_id) ? a.ad_set_id : null;
+    adsBySet.set(key, [...(adsBySet.get(key) ?? []), row]);
+  }
+  for (const list of adsBySet.values()) list.sort((x, y) => y.totals.spend_cents - x.totals.spend_cents || x.name.localeCompare(y.name, "pt-BR"));
+  return {
+    campaign: {
+      id: c.id, externalId: c.external_id, name: c.name, objective: c.objective, status: c.effective_status,
+      dailyBudgetCents: c.daily_budget_cents === null ? null : n(c.daily_budget_cents), lifetimeBudgetCents: c.lifetime_budget_cents === null ? null : n(c.lifetime_budget_cents),
+      startsAt: c.starts_at, endsAt: c.ends_at, lastSeenAt: c.last_seen_at, provider: accRow?.provider ?? "meta",
+      accountId: account.id, accountName: account.name, clientId: account.clientId, clientName: account.clientName, canManage: account.canManage,
+      totals, kind, kpis: kpis(totals, kind),
+    },
+    totals, previous, series, sets: moduleSets, adsBySet,
+  };
+}

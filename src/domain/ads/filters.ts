@@ -125,3 +125,19 @@ export function rangeLabel(from: string, to: string): string {
 }
 
 export { monthEnd };
+
+const OBJECTIVE_LABEL: Record<string, string> = {
+  OUTCOME_LEADS: "Cadastros (leads)", LEAD_GENERATION: "Cadastros (leads)",
+  OUTCOME_ENGAGEMENT: "Engajamento", POST_ENGAGEMENT: "Engajamento", PAGE_LIKES: "Curtidas da página", MESSAGES: "Mensagens",
+  OUTCOME_SALES: "Vendas", CONVERSIONS: "Conversões", PRODUCT_CATALOG_SALES: "Vendas do catálogo",
+  OUTCOME_TRAFFIC: "Tráfego", LINK_CLICKS: "Tráfego",
+  OUTCOME_AWARENESS: "Reconhecimento", REACH: "Alcance", BRAND_AWARENESS: "Reconhecimento",
+  OUTCOME_APP_PROMOTION: "Promoção de app", APP_INSTALLS: "Instalações de app", VIDEO_VIEWS: "Visualizações de vídeo",
+  SEARCH: "Pesquisa", DISPLAY: "Display", PERFORMANCE_MAX: "Performance Max", VIDEO: "Vídeo", SHOPPING: "Shopping", DEMAND_GEN: "Geração de demanda",
+};
+
+/** Objetivo da campanha (Meta OUTCOME_* e tipo do Google) em português; desconhecido aparece como veio. */
+export function objectiveLabel(objective: string | null | undefined): string | null {
+  if (!objective) return null;
+  return OBJECTIVE_LABEL[objective.toUpperCase()] ?? objective;
+}

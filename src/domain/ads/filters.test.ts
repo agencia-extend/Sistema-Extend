@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adsQuery, delta, groupKey, groupLabel, parseAdsFilters, periodGroups, statusMatches } from "./filters";
+import { adsQuery, delta, groupKey, groupLabel, parseAdsFilters, periodGroups, statusMatches, objectiveLabel } from "./filters";
 
 const today = "2026-11-18"; // quarta
 
@@ -32,5 +32,17 @@ describe("filtros do módulo Anúncios", () => {
     expect(delta(80, 100)).toEqual({ pct: -20, up: false });
     expect(delta(5, 0)).toEqual({ pct: null, up: true });
     expect(delta(0, 0)).toEqual({ pct: 0, up: true });
+  });
+});
+
+describe("objetivo da campanha em português", () => {
+  it("Meta e Google", () => {
+    expect(objectiveLabel("OUTCOME_LEADS")).toBe("Cadastros (leads)");
+    expect(objectiveLabel("outcome_sales")).toBe("Vendas");
+    expect(objectiveLabel("PERFORMANCE_MAX")).toBe("Performance Max");
+  });
+  it("desconhecido aparece como veio; vazio não aparece", () => {
+    expect(objectiveLabel("NOVO_TIPO")).toBe("NOVO_TIPO");
+    expect(objectiveLabel(null)).toBeNull();
   });
 });
