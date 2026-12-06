@@ -19,7 +19,7 @@ export function describeSchedule(s: ReportSchedule): string {
   return `${when}, às ${s.hour}h.`;
 }
 
-/** Envio automático do cliente no grupo de relatórios (RF-REL-01): frequência, dia do mês e horário. */
+/** Envio automático no grupo do WhatsApp do cliente (RF-REL-01): frequência, dia do mês e horário. */
 export function ReportScheduleForm({ clientId, schedule, canEdit }: { clientId: string; schedule: ReportSchedule; canEdit: boolean }) {
   const [v, setV] = useState(schedule);
   const [saved, setSaved] = useState(schedule);
@@ -43,7 +43,7 @@ export function ReportScheduleForm({ clientId, schedule, canEdit }: { clientId: 
 
   return (
     <fieldset className="grid gap-3 rounded-lg border p-3">
-      <legend className="px-1 text-sm font-medium">Envio automático no grupo de relatórios</legend>
+      <legend className="px-1 text-sm font-medium">Envio automático no grupo do cliente</legend>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
         <div className="grid gap-1.5">
           <Label htmlFor="rel-freq">Frequência</Label>

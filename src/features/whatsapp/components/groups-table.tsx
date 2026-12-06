@@ -31,7 +31,7 @@ export function GroupsTable({ groups, clients, connected }: { groups: GroupView[
       ) : (
         <ul className="divide-y rounded-xl border bg-card" aria-label="Grupos do WhatsApp">
           {groups.map((g) => (
-            <li key={g.id} className="grid gap-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_14rem_auto_auto_auto] md:items-center">
+            <li key={g.id} className="grid gap-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_14rem_auto_auto] md:items-center">
               <span className="min-w-0 text-sm font-medium break-words">{g.name || "Grupo sem nome"}</span>
               <Select value={g.clientId ?? NONE} onValueChange={(v) => save(g, { clientId: v === NONE ? null : v })} disabled={pending}>
                 <SelectTrigger className="w-full" aria-label={`Cliente do grupo ${g.name}`}><SelectValue /></SelectTrigger>
@@ -43,10 +43,6 @@ export function GroupsTable({ groups, clients, connected }: { groups: GroupView[
               <label className="flex items-center gap-2 text-sm whitespace-nowrap">
                 <Switch checked={g.isAlerts} disabled={pending} onCheckedChange={(v) => save(g, { isAlerts: v })} aria-label={`Usar ${g.name} como grupo de alertas internos`} />
                 Alertas internos
-              </label>
-              <label className="flex items-center gap-2 text-sm whitespace-nowrap">
-                <Switch checked={g.isReports} disabled={pending} onCheckedChange={(v) => save(g, { isReports: v })} aria-label={`Usar ${g.name} como grupo de relatórios`} />
-                Relatórios
               </label>
               <Button size="sm" variant="ghost" disabled={pending || !connected} onClick={() => run(async () => void handleResult(await sendTestMessage({ groupId: g.id })))} aria-label={`Enviar teste para ${g.name}`}>
                 <Send aria-hidden="true" /> Teste

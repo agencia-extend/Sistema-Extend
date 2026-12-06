@@ -52,7 +52,7 @@ export const syncAdsNow = defineAction({ schema: syncNowSchema, permission: "ads
   return ok(null, `${r.done} ${r.done === 1 ? "conta sincronizada" : "contas sincronizadas"}${rest ? `; ${rest} na próxima rodada` : ""}.`);
 });
 
-/** Envia agora o relatório do cliente (período da tela, ou a semana passada) para o grupo de relatórios do WhatsApp. */
+/** Envia agora o relatório do cliente (período da tela, ou a semana passada) para o grupo do WhatsApp dele. */
 export const sendReportNow = defineAction({ schema: reportNowSchema, permission: "ads.manage" }, async ({ clientId, period }, { user }) => {
   const supabase = await createClient();
   const { data: can } = await supabase.rpc("can_manage_client_ads", { p_client: clientId });
@@ -66,7 +66,7 @@ export const sendReportNow = defineAction({ schema: reportNowSchema, permission:
   if (!r.sent) return fail("business_rule", "Sem gasto no período: não há o que relatar.");
   revalidatePath(`/clientes/${clientId}/relatorios`);
   if (r.pdfError) return ok(null, r.pdfError);
-  return ok(null, "Relatório e PDF enviados para o grupo de relatórios. O PDF ficou na aba Relatórios do cliente.");
+  return ok(null, "Relatório e PDF enviados para o grupo do cliente. O PDF ficou na aba Relatórios do cliente.");
 });
 
 /** Meta do mês do cliente (uma por mês; salvar de novo substitui). A RLS confere quem otimiza o cliente. */

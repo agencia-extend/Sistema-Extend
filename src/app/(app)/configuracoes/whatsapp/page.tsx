@@ -49,7 +49,7 @@ export default async function WhatsappPage() {
           <section aria-labelledby="grupos" className="grid gap-4">
             <div className="grid gap-1">
               <h2 id="grupos" className="text-base font-semibold">Grupos</h2>
-              <p className="text-sm text-muted-foreground">Escolha o grupo de relatórios (todos os relatórios dos clientes chegam nele; o gestor encaminha a cada cliente) e o de alertas internos (saldo acabando, conta parada, anúncio reprovado). Pode ser o mesmo grupo.</p>
+              <p className="text-sm text-muted-foreground">Ligue cada grupo ao cliente dele: o relatório de anúncios do cliente vai para esse grupo. Marque também o grupo de alertas internos (saldo acabando, conta parada, anúncio reprovado), que é da equipe.</p>
             </div>
             <GroupsTable connected={connected} clients={clients} groups={(groups ?? []).map((g) => ({ id: g.id, name: g.name, clientId: g.client_id, isAlerts: g.is_alerts, isReports: g.is_reports }))} />
           </section>

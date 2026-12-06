@@ -19,7 +19,7 @@ export default async function RelatoriosConfigPage() {
     <>
       <PageHeader
         title="Relatórios"
-        description="Modelos do relatório de anúncios que vai para o grupo de relatórios do WhatsApp. Cada cliente usa o modelo escolhido na aba Anúncios dele, ou o padrão da agência."
+        description="Modelos do relatório de anúncios que vai para o grupo do WhatsApp de cada cliente. Cada cliente usa o modelo escolhido na aba Anúncios dele, ou o padrão da agência."
         actions={canEdit ? <TemplateEditor template={null} trigger={<Button><Plus aria-hidden="true" /> Novo modelo</Button>} /> : undefined}
       />
       <PageBody className="grid max-w-4xl gap-4">

@@ -41,7 +41,7 @@ const JOBS: Record<string, () => Promise<unknown>> = {
   "ads-sync": () => syncAdAccounts({ trigger: "cron", budgetMs: 45_000 }),
   // Alertas de anúncios no grupo interno do WhatsApp (RF-ALE-02).
   "whatsapp-alerts": forwardAdAlerts,
-  // Relatórios de anúncios no grupo de relatórios, na frequência e no horário de cada cliente (RF-REL-01).
+  // Relatórios de anúncios no grupo do WhatsApp de cada cliente, na frequência e no horário dele (RF-REL-01).
   "whatsapp-reports": () => sendScheduledReports(),
   // Páginas e Instagram dos clientes e as últimas publicações (RF-CON-02).
   "social-sync": () => syncSocial({ budgetMs: 45_000 }),

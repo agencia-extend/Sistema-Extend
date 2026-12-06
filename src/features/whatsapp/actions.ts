@@ -134,6 +134,7 @@ export const saveGroup = defineAction({ schema: groupSchema, permission: "integr
   const supabase = await createClient();
   must(await supabase.rpc("save_whatsapp_group", { p_id: id, p_client: clientId as string, p_alerts: alerts, p_reports: reports }));
   revalidatePath(PAGE);
+  revalidatePath("/anuncios/relatorios");
   return ok(null, "Grupo salvo.");
 });
 

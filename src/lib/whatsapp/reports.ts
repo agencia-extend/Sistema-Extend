@@ -25,9 +25,21 @@ import { WahaError, wahaSendMedia } from "./waha";
 
 type Db = SupabaseClient<Database>;
 
-/** Grupo de relatórios da conexão (onde todos os relatórios chegam; o gestor encaminha a cada cliente). */
-export async function reportsGroup(c: StoredWhatsapp) {
-  const { data } = await createAdminClient().from("whatsapp_groups").select("jid, name").eq("connection_id", c.id).eq("is_reports", true).maybeSingle();
+export const NO_CLIENT_GROUP = "O cliente ainda não tem grupo do WhatsApp ligado. Ligue o grupo dele em Alertas e relatórios.";
+
+/**
+ * Grupo do cliente (decisão de 06/12: como no HubSystem, o relatório vai direto para o grupo de cada cliente).
+ * Com mais de um grupo ligado ao mesmo cliente, vale o que teve atividade por último.
+ */
+export async function clientReportGroup(c: StoredWhatsapp, clientId: string) {
+  const { data } = await createAdminClient()
+    .from("whatsapp_groups")
+    .select("jid, name")
+    .eq("connection_id", c.id)
+    .eq("client_id", clientId)
+    .order("last_seen_at", { ascending: false, nullsFirst: false })
+    .limit(1)
+    .maybeSingle();
   return data;
 }
 
@@ -111,8 +123,8 @@ export async function archiveReportPdf(organizationId: string, clientId: string,
 }
 
 /**
- * Envia o relatório de um cliente para o grupo de relatórios: o texto e, logo abaixo, o PDF (para encaminhar ao
- * cliente). O PDF fica guardado na aba Relatórios. Devolve o erro em português ou null.
+ * Envia o relatório de um cliente para o grupo do WhatsApp dele: o texto e, logo abaixo, o PDF. O PDF fica guardado
+ * na aba Relatórios. Devolve o erro em português ou null.
  * dedupeKey evita mandar duas vezes o automático do mesmo período.
  */
 export async function sendClientReport(
@@ -123,8 +135,8 @@ export async function sendClientReport(
 ) {
   const c = await getWhatsapp(organizationId);
   if (!c) return { error: "O WhatsApp da Extend ainda não foi configurado (Configurações › WhatsApp).", sent: false, pdfError: null };
-  const group = await reportsGroup(c);
-  if (!group) return { error: "Marque o grupo de relatórios em Configurações › WhatsApp.", sent: false, pdfError: null };
+  const group = await clientReportGroup(c, client.id);
+  if (!group) return { error: NO_CLIENT_GROUP, sent: false, pdfError: null, noGroup: true };
   const { text, data } = await clientReport(organizationId, client, range, opts.templateBody);
   if (!text) return { error: null, sent: false, pdfError: null };
   const error = await sendAndLog(c, { kind: "relatorio", chatId: group.jid, chatName: group.name, body: text, dedupeKey: opts.dedupeKey, createdBy: opts.createdBy ?? null });
@@ -183,6 +195,7 @@ export async function sendScheduledReports(opts: { now?: Date; budgetMs?: number
 
   let sent = 0;
   let left = 0;
+  let noGroup = 0;
   const errors: string[] = [];
   for (const [i, d] of pending.entries()) {
     if (Date.now() - started > budget) {
@@ -192,8 +205,13 @@ export async function sendScheduledReports(opts: { now?: Date; budgetMs?: number
     if (i > 0) await pause(gap);
     const r = await sendClientReport(d.org, { id: d.id, name: d.name }, d.range, { dedupeKey: d.key, frequency: d.frequency });
     if (r.sent) sent++;
+    // Cliente sem grupo ligado não é erro do envio: fica de fora até alguém ligar o grupo.
+    if ("noGroup" in r && r.noGroup) {
+      noGroup++;
+      continue;
+    }
     const problem = r.error ?? r.pdfError;
     if (problem) errors.push(`${d.name}: ${problem}`);
   }
-  return { due: due.length, sent, left, errors: errors.slice(0, 10) };
+  return { due: due.length, sent, left, noGroup, errors: errors.slice(0, 10) };
 }

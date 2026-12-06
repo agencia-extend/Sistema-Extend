@@ -11,6 +11,7 @@ const TABS = [
   { href: "/anuncios/conjuntos", label: "Conjuntos" },
   { href: "/anuncios/anuncios", label: "Anúncios" },
   { href: "/anuncios/alertas", label: "Alertas" },
+  { href: "/anuncios/relatorios", label: "Relatórios" },
   { href: "/anuncios/google", label: "Palavras-chave (Google)" },
   { href: "/anuncios/planos", label: "Planos" },
   { href: "/anuncios/utms", label: "UTMs" },
@@ -32,7 +33,7 @@ export function AdsTabs() {
     <nav aria-label="Seções de anúncios" className="-mx-1 flex gap-1 overflow-x-auto border-b px-1 [scrollbar-width:none]">
       {TABS.map((t) => {
         const active = t.href === "/anuncios" ? pathname === t.href : pathname.startsWith(t.href);
-        const href = query && !["/anuncios/alertas", "/anuncios/utms", "/anuncios/contas"].includes(t.href) ? `${t.href}?${query}` : t.href;
+        const href = query && !["/anuncios/alertas", "/anuncios/relatorios", "/anuncios/utms", "/anuncios/contas"].includes(t.href) ? `${t.href}?${query}` : t.href;
         return (
           <Link key={t.href} href={href} aria-current={active ? "page" : undefined}
             className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap", active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>

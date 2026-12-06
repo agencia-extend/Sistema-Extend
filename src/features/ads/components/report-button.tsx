@@ -21,7 +21,7 @@ const br = (d: string) => d.split("-").reverse().join("/");
 
 /**
  * Relatório do cliente (RF-REL-02/03/05): escolhe o período e o modelo, vê a prévia com os números reais,
- * baixa o PDF ou envia para o grupo de relatórios do WhatsApp.
+ * baixa o PDF ou envia para o grupo do WhatsApp do cliente.
  */
 export function ReportButton({ clientId, templates, templateId, schedule, canChoose, canSend }: {
   clientId: string;
@@ -73,7 +73,7 @@ export function ReportButton({ clientId, templates, templateId, schedule, canCho
         <DialogHeader>
           <DialogTitle>Relatório de anúncios</DialogTitle>
           <DialogDescription>
-            Confira o texto com os números já sincronizados.{canSend ? " Envie para o grupo de relatórios do WhatsApp e encaminhe ao cliente, ou baixe o PDF." : " Baixe o PDF para enviar ao cliente."}
+            Confira o texto com os números já sincronizados.{canSend ? " Envie para o grupo do WhatsApp do cliente ou baixe o PDF." : " Baixe o PDF para enviar ao cliente."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
