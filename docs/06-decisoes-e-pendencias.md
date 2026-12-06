@@ -6,6 +6,13 @@ Diagnóstico atualizado em [19-revisao-convites-2026-11-30.md](19-revisao-convit
 
 Verificação adicional: `e2e/49-convite-aceite.spec.ts` passou em desktop e celular na versão publicada (2/2): expiração, aceite com criação de senha, entrada, uso único e bloqueio de acesso administrativo. A entrega SMTP continua dependendo do SPF.
 
+## Contas de anúncio da Meta saem do cliente "Teste" (05/12/2026)
+As 5 contas da Meta (EXTEND - 01, 02 e 03, HG BRASIL, luz da meia noite) estavam ligadas ao cliente "Teste", criado em 16/11 para os testes. São da gestão de tráfego do Luiz; por decisão do Henrique ficam na própria agência até o Luiz distribuir cada conta ao cliente certo (aba Anúncios do cliente).
+- Movidas para o cliente já existente **Extend (marketing próprio)** (não foi criado outro cliente da agência, para não duplicar): `ad_accounts` (5), `client_accounts` (5), `ad_rejections` (3) e `ad_alerts` resolvidos (2).
+- O "Teste" foi marcado como excluído (`deleted_at`); contrato, serviços zerados, onboarding e histórico de teste ficaram com ele.
+- Conferido: sincronização disparada em produção logo depois, 5/5 contas sem erro, já no cliente novo.
+- **Pendente (Luiz):** dizer de qual cliente é cada conta.
+
 ## Decisões tomadas na reunião (10/11/2026)
 - Um sistema único para todos os setores (não um sistema de tráfego à parte).
 - Prioridade: demandas do tráfego (Luiz) e de conteúdo/mídias (Jacque) primeiro; comercial depois.
