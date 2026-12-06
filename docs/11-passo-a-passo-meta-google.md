@@ -213,11 +213,15 @@ Só para os escopos marcados como sensíveis em G7.
    - O prazo varia de dias a algumas semanas.
    - Enquanto isso, o app continua funcionando para a equipe, com a tela de "não verificado".
 
-**Justificativa: `https://www.googleapis.com/auth/adwords`**
-> Sistema Extend is the internal management system of Agência Extend, a marketing agency in Brazil that manages Google Ads for its client businesses. An agency administrator connects the Google account that manages the agency's Google Ads manager account (MCC). The app uses this scope only to read: it lists the client accounts under the MCC and reads campaign performance metrics (cost, impressions, clicks, conversions) to show them in the app's paid-traffic dashboard to the agency team and, for each client, in that client's private portal. The app never creates, edits or deletes campaigns, budgets or users. The Google Ads API has no narrower read-only scope.
+> Textos atualizados em 06/12/2026: o sistema agora ajusta campanhas e conecta o Google Ads de cada cliente.
 
-**Justificativa: `https://www.googleapis.com/auth/calendar.app.created`**
-> Optional for each team member. When a person connects their Google account, Sistema Extend creates one secondary calendar named "Sistema Extend" in that account and adds, updates and deletes in it only the events created in Sistema Extend (video recording sessions and client meetings) in which that person takes part. This keeps the agency schedule in the person's Google Calendar. We use calendar.app.created because it is the narrowest Calendar scope: the app cannot see or change any of the user's other calendars or events.
+**Justificativa: `https://www.googleapis.com/auth/adwords`**
+> Sistema Extend is the internal management system of Agência Extend, a marketing agency in Brazil that manages Google Ads for its client businesses. Each client keeps its own Google Ads account: the client (through a private link the agency sends) or the agency's traffic manager signs in with the Google account that manages that client's Google Ads and authorizes the app. The app lists the accessible Google Ads accounts, links them to that client and reads campaigns, keywords, search terms and performance metrics (cost, impressions, clicks, conversions) to show them to the client's traffic team. At the team's request it pauses or enables campaigns and keywords, changes campaign budgets, adds keywords and negative keywords and shows Keyword Planner ideas. Every change requires a reason and is recorded with who did it and when. Only the client's traffic team can do this, only on that client's accounts. The Google Ads API has no narrower scope.
+
+**Justificativa: `https://www.googleapis.com/auth/calendar.events`**
+> Optional for each team member. When a person connects their Google account, Sistema Extend reads the events of the person's primary calendar (title, time, location and meeting link) to show them only to that person in the app's Agenda, and creates, updates and deletes in the primary calendar only the events created in Sistema Extend (recording sessions and client meetings) in which that person takes part or that they created. No other team member sees the person's Google events. We need calendar.events (not calendar.app.created) because the team asked to see their existing Google events next to the agency schedule.
+
+**`drive.file`** não é sensível e não precisa de justificativa: o sistema só enxerga as pastas e os arquivos que ele mesmo criou no Drive da agência.
 
 **Roteiro do vídeo do Google** (tela inteira, em inglês ou com legendas em inglês, 3 a 5 minutos)
 1. Mostre `https://hub.agenciaextend.com.br`: nome do app, o que ele faz e o link da política de privacidade.
@@ -225,10 +229,10 @@ Só para os escopos marcados como sensíveis em G7.
 3. Na tela de consentimento, troque o idioma para **English**, no canto inferior esquerdo.
    - Mostre o nome do app e cada permissão pedida.
    - Mostre a barra de endereço com o `client_id`.
-4. Permita. De volta ao sistema, mostre a MCC e a lista de contas encontradas. Depois mostre o painel do tráfego com os números (uso do `adwords`).
+4. Permita. De volta ao sistema, mostre as contas encontradas. Depois abra um cliente › Tráfego › Conexões do cliente › Google Ads › Gerar link para o cliente, abra o link em outra janela e autorize: mostre as contas ligadas ao cliente. Em Anúncios, mostre os números, pause e reative uma campanha com motivo, mude o orçamento, inclua uma palavra negativa e abra Sugestões (uso do `adwords`).
 5. Abra **Meu perfil › Conexões**, clique em **Continuar com o Google**, mostre o consentimento em inglês com a permissão da agenda e permita.
-6. Crie um evento na **Agenda** do sistema com você como participante.
-   - Abra o Google Agenda e mostre a agenda "Sistema Extend" com o evento.
+6. Mostre os eventos do seu Google aparecendo na **Agenda** do sistema. Crie um evento no sistema com você como participante.
+   - Abra o Google Agenda e mostre o evento na sua agenda principal.
    - Altere e depois exclua o evento no sistema e mostre que mudou no Google.
 7. Mostre **Desconectar** e a seção 5 da política de privacidade.
 
@@ -260,7 +264,7 @@ O sistema agora **ajusta e cria campanhas** e vai **publicar no Facebook e no In
 > For the client Pages linked in the system, we read Page metadata and the latest posts so the social media team sees what was published and when, next to each client's content schedule, and confirms the link of each scheduled post after publishing.
 
 **Instruções novas para os revisores (Platform settings)**
-> Sistema Extend is an invitation-only internal system of a marketing agency. Sign in at https://hub.agenciaextend.com.br/login with the test account provided. 1) "Configurações" (Settings) > "Integrações" (Integrations): Meta connection, ad accounts and the client each belongs to (business_management), Pages and Instagram linked to clients (pages_show_list, instagram_basic). 2) "Anúncios" (Ads): performance (ads_read); open a campaign to pause/activate or change budget, and "Campanhas" > "Nova campanha" to create one with "Conferir com a Meta" (ads_management). 3) "Publicações" (Publishing studio): schedule a post to a client's Page and Instagram (pages_manage_posts, instagram_content_publish). The interface is in Portuguese; the screen recordings have English captions.
+> Sistema Extend is an invitation-only internal system of a marketing agency. Each client keeps its own Business Manager, Facebook Page and Instagram; the client authorizes the app through a private link the agency sends (client > "Tráfego" > "Conexões do cliente" > "Gerar link para o cliente"), and the accounts found are linked only to that client. Sign in at https://hub.agenciaextend.com.br/login with the test account provided. 1) "Configurações" (Settings) > "Integrações" (Integrations): Meta connection, ad accounts and the client each belongs to (business_management), Pages and Instagram linked to clients (pages_show_list, instagram_basic). 2) "Anúncios" (Ads): performance (ads_read); open a campaign to pause/activate or change budget, and "Campanhas" > "Nova campanha" to create one with "Conferir com a Meta" (ads_management). 3) "Publicações" (Publishing studio): schedule a post to a client's Page and Instagram (pages_manage_posts, instagram_content_publish). The interface is in Portuguese; the screen recordings have English captions.
 
 **Vídeos novos** (1080p, mouse visível, legendas em inglês), além dos antigos:
 - **`ads_management`:** abra uma campanha, pause e reative com motivo; mostre o registro de alterações do cliente; abra **Nova campanha**, preencha, clique em **Conferir com a Meta** e depois **Criar pausada**; mostre a campanha no Gerenciador de Anúncios.
