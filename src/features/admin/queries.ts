@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { PermissionScope } from "@/domain/permissions";
 
 export type RoleRow = { id: string; key: string; name: string; description: string; is_system: boolean };
@@ -157,19 +158,29 @@ export type PlaceholderRow = {
 };
 
 /** Pessoas do Trello a cadastrar: nomes que estavam nos cards importados e ainda não viraram conta. */
+/**
+ * Pessoas do Trello a cadastrar (Configurações › Usuários, só para quem gerencia usuários). A lista vem com o login da
+ * pessoa (RLS); a contagem das demandas de cada nome sai pelo servidor, sem a regra de acesso linha a linha: quem abre
+ * esta tela já vê todas as demandas, e assim ela abre em menos de 1 s em vez de ~4 s (revisão de 06/12/2026).
+ */
 export async function listPlaceholders(): Promise<PlaceholderRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("team_placeholders")
-    .select(
-      "id, name, aliases, note, dismissed_at, sectors!team_placeholders_sector_id_fkey(id, name, color), invitations(email, status), profiles!team_placeholders_profile_id_fkey(id, full_name), team_placeholder_tasks(tasks(status, deleted_at, clients(name)))",
-    )
+    .select("id, name, aliases, note, dismissed_at, sectors!team_placeholders_sector_id_fkey(id, name, color), invitations(email, status), profiles!team_placeholders_profile_id_fkey(id, full_name)")
     .order("name");
   if (error) throw error;
+  const ids = (data ?? []).map((p) => p.id);
+  const { data: links, error: linkError } = ids.length
+    ? await createAdminClient().from("team_placeholder_tasks").select("placeholder_id, tasks(status, deleted_at, clients(name))").in("placeholder_id", ids).limit(20000)
+    : { data: [], error: null };
+  if (linkError) throw linkError;
+  const byPlaceholder = new Map<string, { status: string; deleted_at: string | null; clients: { name: string } | null }[]>();
+  for (const l of (links ?? []) as unknown as { placeholder_id: string; tasks: { status: string; deleted_at: string | null; clients: { name: string } | null } | null }[]) {
+    for (const t of arr(l.tasks)) byPlaceholder.set(l.placeholder_id, [...(byPlaceholder.get(l.placeholder_id) ?? []), t]);
+  }
   return (data ?? []).map((p) => {
-    const tasks = arr(p.team_placeholder_tasks as unknown as { tasks: { status: string; deleted_at: string | null; clients: { name: string } | null } | null }[])
-      .flatMap((t) => arr(t.tasks))
-      .filter((t) => !t.deleted_at);
+    const tasks = (byPlaceholder.get(p.id) ?? []).filter((t) => !t.deleted_at);
     const count = new Map<string, number>();
     for (const t of tasks) if (t.clients?.name) count.set(t.clients.name, (count.get(t.clients.name) ?? 0) + 1);
     return {

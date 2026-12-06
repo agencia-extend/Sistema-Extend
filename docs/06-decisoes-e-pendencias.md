@@ -1,5 +1,12 @@
 # 06 — Decisões e pendências
 
+## Revisão geral (06/12/2026)
+- **Varredura** (`e2e/00-varredura.spec.ts`, atualizada com todas as telas do menu, configurações, abas de Anúncios, setores e uma demanda): 12 papéis, 264 telas em produção, nenhum erro; o que fica fora do menu de cada papel fica bloqueado.
+- **Segurança (alertas do Supabase):** 51 funções SECURITY DEFINER deixaram de ser chamáveis por quem não entrou (`20261206000400`); `search_path` fixo em 2 funções; 4 regras da privacidade com `(select auth.uid())`. Sem nenhum alerta de nível erro. Fica o aviso de "senhas vazadas" (proteção do Auth só no plano pago).
+- **Limite de linhas da API do Supabase: 1000 → 25.000** (aval do Henrique). Com 1000, toda consulta maior era cortada sem aviso: a contagem das demandas do Trello em Usuários já perdia 117 de 1117, e os números de anúncios por anúncio/conjunto iam perder linhas quando mais contas fossem ligadas. O código pede no máximo 20.000 por consulta.
+- **Configurações › Usuários** abria em ~4 s: a contagem das demandas de cada pessoa do Trello passava pela RLS linha a linha. Agora é feita pelo servidor (a tela é só de quem gerencia usuários, que já vê tudo).
+- Rotinas automáticas: nenhuma falha nas últimas 24 h (547 chamadas com 200).
+
 ## Anúncios, conteúdo e relatórios como no HubSystem (06/12/2026)
 Pedido do Henrique: anúncios, conteúdo, alertas e relatórios iguais ao HubSystem. Feito nesta rodada (cada parte com teste de ponta a ponta em desktop e celular, local e produção):
 - **Detalhe da campanha** (`/anuncios/campanhas/[id]`): status, plataforma, cliente, conta, objetivo em português, orçamentos, ajuste pelo sistema, números do período comparados, investimento no tempo, conjuntos e os anúncios de cada conjunto. O nome da campanha nas tabelas leva ao detalhe com o período.
