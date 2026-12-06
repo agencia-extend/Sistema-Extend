@@ -1,5 +1,8 @@
 # 06 — Decisões e pendências
 
+## Sem Sentry por enquanto (06/12/2026)
+Decisão do Henrique: não configurar o Sentry agora. O código continua pronto (`src/instrumentation.ts` e `src/instrumentation-client.ts` só enviam com `SENTRY_DSN`/`NEXT_PUBLIC_SENTRY_DSN`); sem as variáveis, nada é enviado. Consequência: erros em produção só aparecem nos registros da Vercel (histórico curto, sem aviso) ou quando a equipe reporta.
+
 ## Páginas e Instagram ligados aos clientes (05/12/2026)
 Pela tela Configurações › Integrações: página "Agência Extend" e @agencia_extend → **Extend (marketing próprio)**; página "Gastrô" e @gastro_praia → **Gastro**. Programar publicações nesses perfis ainda depende das permissões `pages_manage_posts`, `instagram_basic` e `instagram_content_publish` na conexão da Meta (análise do app, fase 4 do `docs/11`).
 
