@@ -139,5 +139,6 @@ const OBJECTIVE_LABEL: Record<string, string> = {
 /** Objetivo da campanha (Meta OUTCOME_* e tipo do Google) em português; desconhecido aparece como veio. */
 export function objectiveLabel(objective: string | null | undefined): string | null {
   if (!objective) return null;
-  return OBJECTIVE_LABEL[objective.toUpperCase()] ?? objective;
+  const key = objective.toUpperCase().replace(/^GOOGLE_/, "");
+  return OBJECTIVE_LABEL[key] ?? (key === "GOOGLE" ? "Google Ads" : objective);
 }

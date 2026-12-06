@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { googleAdStatus, googleInsight, googleObjective, googleStatus, microsToCents } from "./google";
+import { googleAdStatus, googleInsight, googleObjective, googleStatus, microsToCents, keywordMetrics, keywordKpis, mergeSearchTerms } from "./google";
 import { kpis, resultKind } from "./index";
 
 describe("Google Ads → tabelas do sistema", () => {
@@ -32,5 +32,24 @@ describe("Google Ads → tabelas do sistema", () => {
     const k = kpis(t as never, resultKind(obj, t));
     expect(k.costPerResultCents).toBe(2500);
     expect(k.roas).toBe(4);
+  });
+});
+
+describe("palavras-chave e termos (RF-ADS-08)", () => {
+  it("métricas e indicadores", () => {
+    const m = keywordMetrics({ costMicros: "12500000", impressions: "1000", clicks: "50", conversions: "2.5" });
+    expect(m).toEqual({ impressions: 1000, clicks: 50, costCents: 1250, conversions: 2.5 });
+    expect(keywordKpis(m)).toEqual({ ctr: 5, cpcCents: 25, cpaCents: 500 });
+    expect(keywordKpis({ impressions: 0, clicks: 0, costCents: 0, conversions: 0 })).toEqual({ ctr: null, cpcCents: null, cpaCents: null });
+  });
+
+  it("soma o mesmo termo do mesmo grupo e ordena por impressões", () => {
+    const rows = [
+      { term: "dentista", adGroupId: "1", impressions: 10, clicks: 1, costCents: 100, conversions: 0 },
+      { term: "dentista", adGroupId: "1", impressions: 5, clicks: 2, costCents: 50, conversions: 1 },
+      { term: "clareamento", adGroupId: "1", impressions: 30, clicks: 3, costCents: 300, conversions: 0 },
+      { term: "dentista", adGroupId: "2", impressions: 1, clicks: 0, costCents: 0, conversions: 0 },
+    ];
+    expect(mergeSearchTerms(rows).map((r) => [r.term, r.adGroupId, r.impressions, r.clicks])).toEqual([["clareamento", "1", 30, 3], ["dentista", "1", 15, 3], ["dentista", "2", 1, 0]]);
   });
 });

@@ -69,3 +69,46 @@ export function googleInsight(m: GoogleMetrics | undefined) {
     thruplays: 0,
   };
 }
+
+// --- Palavras-chave e termos de pesquisa (RF-ADS-08), consultados na hora no Google Ads -----------------------
+
+export type KeywordMetrics = { impressions: number; clicks: number; costCents: number; conversions: number };
+
+export const MATCH_LABEL: Record<string, string> = { EXACT: "Exata", PHRASE: "Frase", BROAD: "Ampla" };
+export const KEYWORD_STATUS_LABEL: Record<string, string> = { ENABLED: "Ativa", PAUSED: "Pausada", REMOVED: "Removida" };
+/** Termo de pesquisa: já virou palavra-chave, foi negativado, os dois, ou ainda não. */
+export const TERM_STATUS_LABEL: Record<string, string> = { ADDED: "Já é palavra-chave", EXCLUDED: "Negativado", ADDED_EXCLUDED: "Palavra-chave e negativado", NONE: "Novo" };
+
+export function keywordMetrics(m: GoogleMetrics | undefined): KeywordMetrics {
+  const num = (v: unknown) => {
+    const n = Number(v ?? 0);
+    return Number.isFinite(n) ? n : 0;
+  };
+  return { impressions: Math.round(num(m?.impressions)), clicks: Math.round(num(m?.clicks)), costCents: microsToCents(m?.costMicros) ?? 0, conversions: Math.round(num(m?.conversions) * 100) / 100 };
+}
+
+/** CTR (%) e custo por clique/conversão a partir das métricas (null quando não dá para calcular). */
+export function keywordKpis(m: KeywordMetrics) {
+  return {
+    ctr: m.impressions ? (m.clicks / m.impressions) * 100 : null,
+    cpcCents: m.clicks ? Math.round(m.costCents / m.clicks) : null,
+    cpaCents: m.conversions ? Math.round(m.costCents / m.conversions) : null,
+  };
+}
+
+/** O mesmo termo vem uma vez por palavra-chave que o acionou: soma por grupo + termo, mais impressões primeiro. */
+export function mergeSearchTerms<T extends { term: string; adGroupId: string } & KeywordMetrics>(rows: T[]): T[] {
+  const merged = new Map<string, T>();
+  for (const r of rows) {
+    const k = `${r.adGroupId}~${r.term}`;
+    const prev = merged.get(k);
+    if (!prev) merged.set(k, { ...r });
+    else {
+      prev.impressions += r.impressions;
+      prev.clicks += r.clicks;
+      prev.costCents += r.costCents;
+      prev.conversions = Math.round((prev.conversions + r.conversions) * 100) / 100;
+    }
+  }
+  return [...merged.values()].sort((a, b) => b.impressions - a.impressions || b.clicks - a.clicks);
+}

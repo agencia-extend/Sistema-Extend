@@ -40,6 +40,7 @@ describe("objetivo da campanha em português", () => {
     expect(objectiveLabel("OUTCOME_LEADS")).toBe("Cadastros (leads)");
     expect(objectiveLabel("outcome_sales")).toBe("Vendas");
     expect(objectiveLabel("PERFORMANCE_MAX")).toBe("Performance Max");
+    expect(objectiveLabel("GOOGLE_SEARCH")).toBe("Pesquisa");
   });
   it("desconhecido aparece como veio; vazio não aparece", () => {
     expect(objectiveLabel("NOVO_TIPO")).toBe("NOVO_TIPO");

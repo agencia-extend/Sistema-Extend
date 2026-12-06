@@ -11,6 +11,7 @@ const TABS = [
   { href: "/anuncios/conjuntos", label: "Conjuntos" },
   { href: "/anuncios/anuncios", label: "Anúncios" },
   { href: "/anuncios/alertas", label: "Alertas" },
+  { href: "/anuncios/google", label: "Palavras-chave (Google)" },
   { href: "/anuncios/planos", label: "Planos" },
   { href: "/anuncios/utms", label: "UTMs" },
   { href: "/anuncios/contas", label: "Contas" },
