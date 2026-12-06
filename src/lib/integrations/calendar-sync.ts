@@ -39,36 +39,15 @@ async function calendarConnections(profileIds: string[]): Promise<Map<string, St
   return new Map(((data ?? []) as (StoredConnection & { scopes: string[] })[]).map((c) => [c.profile_id!, c]));
 }
 
-/** Cria, atualiza ou tira o evento da agenda de cada participante conforme os participantes atuais. */
-export async function syncEventToGoogle(eventId: string) {
-  if (!configured("google")) return;
+/**
+ * Leva um item do sistema (evento da Agenda ou reunião do cliente) para a agenda de cada pessoa: cria ou atualiza para
+ * quem está em `people` e tira de quem saiu. `body` null = o item foi apagado (tira de todos).
+ */
+async function pushToGoogle(itemId: string, body: Record<string, unknown> | null, people: Set<string>) {
   const db = createAdminClient();
-  const { data: ev } = await db
-    .from("calendar_events")
-    .select("id, title, starts_at, ends_at, location, link, notes, created_by, clients(name), calendar_attendees(profile_id)")
-    .eq("id", eventId)
-    .maybeSingle();
-  const { data: links } = await db.from("calendar_event_links").select("profile_id, google_event_id").eq("event_id", eventId);
+  const { data: links } = await db.from("calendar_event_links").select("profile_id, google_event_id").eq("event_id", itemId);
   const linked = new Map((links ?? []).map((l) => [l.profile_id, l.google_event_id]));
-  const people = ev ? new Set([...(ev.calendar_attendees ?? []).map((a) => a.profile_id), ...(ev.created_by ? [ev.created_by] : [])]) : new Set<string>();
   const conns = await calendarConnections([...new Set([...people, ...linked.keys()])]);
-  const client = ev ? (Array.isArray(ev.clients) ? ev.clients[0] : ev.clients) : null;
-  const body = ev
-    ? {
-        ...googleEventBody({
-          title: ev.title,
-          startsAt: ev.starts_at,
-          endsAt: ev.ends_at,
-          location: ev.location,
-          link: ev.link,
-          notes: ev.notes,
-          clientName: (client as { name: string } | null)?.name ?? null,
-          url: `${publicEnv.NEXT_PUBLIC_SITE_URL}/agenda?data=${ev.starts_at.slice(0, 10)}`,
-        }),
-        extendedProperties: { private: { [EXTEND_EVENT_KEY]: ev.id } },
-      }
-    : null;
-
   for (const [profileId, conn] of conns) {
     if (!(await usable(conn))) continue;
     const googleId = linked.get(profileId);
@@ -79,10 +58,10 @@ export async function syncEventToGoogle(eventId: string) {
         // Sem vínculo, ou a pessoa apagou o evento no Google: cria de novo.
         if (!saved || saved.status >= 400) saved = await primaryCalendarEvent(token, "POST", undefined, body);
         if (saved.data.id && saved.data.id !== googleId)
-          await db.from("calendar_event_links").upsert({ event_id: eventId, profile_id: profileId, connection_id: conn.id, google_event_id: saved.data.id, synced_at: new Date().toISOString() });
+          await db.from("calendar_event_links").upsert({ event_id: itemId, profile_id: profileId, connection_id: conn.id, google_event_id: saved.data.id, synced_at: new Date().toISOString() });
       } else if (googleId) {
         await primaryCalendarEvent(token, "DELETE", googleId);
-        await db.from("calendar_event_links").delete().eq("event_id", eventId).eq("profile_id", profileId);
+        await db.from("calendar_event_links").delete().eq("event_id", itemId).eq("profile_id", profileId);
       }
     } catch (e) {
       await recordFailure(conn, e);
@@ -90,7 +69,60 @@ export async function syncEventToGoogle(eventId: string) {
   }
   // Vínculos de quem desconectou a agenda: só limpa.
   const gone = [...linked.keys()].filter((p) => !conns.has(p) && !people.has(p));
-  if (gone.length) await db.from("calendar_event_links").delete().eq("event_id", eventId).in("profile_id", gone);
+  if (gone.length) await db.from("calendar_event_links").delete().eq("event_id", itemId).in("profile_id", gone);
+}
+
+/** Evento da Agenda do sistema → agenda de cada participante conectado e de quem criou. */
+export async function syncEventToGoogle(eventId: string) {
+  if (!configured("google")) return;
+  const { data: ev } = await createAdminClient()
+    .from("calendar_events")
+    .select("id, title, starts_at, ends_at, location, link, notes, created_by, clients(name), calendar_attendees(profile_id)")
+    .eq("id", eventId)
+    .maybeSingle();
+  const people = ev ? new Set([...(ev.calendar_attendees ?? []).map((a) => a.profile_id), ...(ev.created_by ? [ev.created_by] : [])]) : new Set<string>();
+  const client = ev ? (Array.isArray(ev.clients) ? ev.clients[0] : ev.clients) : null;
+  const body = ev
+    ? {
+        ...googleEventBody({
+          title: ev.title, startsAt: ev.starts_at, endsAt: ev.ends_at, location: ev.location, link: ev.link, notes: ev.notes,
+          clientName: (client as { name: string } | null)?.name ?? null,
+          url: `${publicEnv.NEXT_PUBLIC_SITE_URL}/agenda?data=${ev.starts_at.slice(0, 10)}`,
+        }),
+        extendedProperties: { private: { [EXTEND_EVENT_KEY]: ev.id } },
+      }
+    : null;
+  await pushToGoogle(eventId, body, people);
+}
+
+/** Duração de uma reunião do cliente na agenda do Google (a reunião guarda só o início). */
+const MEETING_MINUTES = 60;
+
+/**
+ * RF-CLI-08: reunião do cliente → agenda do Google dos participantes e de quem registrou. Só reuniões futuras entram;
+ * a que já foi para a agenda continua sendo atualizada (ou sai, se for apagada ou a pessoa sair da lista).
+ */
+export async function syncMeetingToGoogle(meetingId: string) {
+  if (!configured("google")) return;
+  const db = createAdminClient();
+  const { data: m } = await db.from("client_meetings").select("id, client_id, held_at, title, summary, link, participant_ids, created_by, clients(name)").eq("id", meetingId).maybeSingle();
+  const { count: already } = await db.from("calendar_event_links").select("event_id", { count: "exact", head: true }).eq("event_id", meetingId);
+  if (m && new Date(m.held_at).getTime() < Date.now() && !already) return; // reunião registrada depois que aconteceu
+  const people = m ? new Set([...(m.participant_ids ?? []), ...(m.created_by ? [m.created_by] : [])]) : new Set<string>();
+  const client = m ? ((Array.isArray(m.clients) ? m.clients[0] : m.clients) as { name: string } | null) : null;
+  const body = m
+    ? {
+        ...googleEventBody({
+          title: `${m.title} · ${client?.name ?? "cliente"}`,
+          startsAt: m.held_at,
+          endsAt: new Date(new Date(m.held_at).getTime() + MEETING_MINUTES * 60_000).toISOString(),
+          location: null, link: m.link, notes: m.summary, clientName: client?.name ?? null,
+          url: `${publicEnv.NEXT_PUBLIC_SITE_URL}/clientes/${m.client_id}/reunioes`,
+        }),
+        extendedProperties: { private: { [EXTEND_EVENT_KEY]: m.id } },
+      }
+    : null;
+  await pushToGoogle(meetingId, body, people);
 }
 
 /** Traz o que mudou na agenda do Google de uma pessoa. Devolve quantos eventos entraram/mudaram/saíram. */

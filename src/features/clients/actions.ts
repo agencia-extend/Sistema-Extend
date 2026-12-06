@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { ensureNewClientFolder } from "@/lib/integrations/drive";
+import { syncMeetingToGoogle } from "@/lib/integrations/calendar-sync";
 import { z } from "zod";
 import { defineAction, must } from "@/lib/actions";
 import { createClient } from "@/lib/supabase/server";
@@ -254,6 +255,8 @@ export const saveMeeting = defineAction({ schema: meetingSchema }, async ({ id, 
       });
     }
   }
+  // RF-CLI-08: reunião futura vai para o Google Agenda dos participantes (depois da resposta; falha não desfaz o registro).
+  after(() => syncMeetingToGoogle(saved.id));
   refresh(clientId);
   return ok({ id: saved.id }, id ? "Reunião atualizada." : "Reunião registrada.");
 });
@@ -261,6 +264,8 @@ export const saveMeeting = defineAction({ schema: meetingSchema }, async ({ id, 
 export const deleteMeeting = defineAction({ schema: z.object({ id: z.uuid(), clientId: z.uuid() }) }, async ({ id, clientId }) => {
   const supabase = await createClient();
   must(await supabase.from("client_meetings").delete().eq("id", id));
+  // Sai também do Google Agenda de quem tinha a reunião.
+  after(() => syncMeetingToGoogle(id));
   refresh(clientId);
   return ok(null, "Reunião excluída.");
 });
