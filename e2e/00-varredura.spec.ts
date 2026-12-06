@@ -13,17 +13,21 @@ const secret = process.env.SUPABASE_SECRET_KEY!;
 const configured = Boolean(url && secret && process.env.E2E_ADMIN_EMAIL);
 
 test.skip(!configured, "Defina as variáveis E2E_* e do Supabase de desenvolvimento.");
-test.setTimeout(240_000);
+test.setTimeout(900_000);
 
 const admin = configured ? createClient(url, secret, { auth: { persistSession: false } }) : null!;
 const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 const pw = `Senha${stamp}x9`;
 
 const ROLES = ["admin", "gerente_trafego", "gestor_trafego", "coord_conteudo", "social_media", "editor_video", "designer", "gravacao", "sites", "comercial", "atendimento", "leitura"];
-const MENU = ["/inicio", "/tarefas", "/clientes", "/agenda", "/setores", "/quadros", "/criativos", "/producao", "/playbooks", "/comercial", "/treinamentos"];
+const MENU = [
+  "/inicio", "/tarefas", "/clientes", "/agenda", "/setores", "/quadros", "/anuncios", "/anuncios/alertas", "/trafego", "/relatorios", "/cronogramas",
+  "/publicacoes", "/criativos", "/calendario-marketing", "/producao", "/playbooks", "/comercial", "/atendimento", "/treinamentos",
+];
 const SETTINGS = [
   "/configuracoes/perfil", "/configuracoes/notificacoes", "/configuracoes/usuarios", "/configuracoes/papeis", "/configuracoes/servicos",
-  "/configuracoes/onboarding", "/configuracoes/rotinas", "/configuracoes/fluxos", "/configuracoes/funis", "/configuracoes/propostas", "/configuracoes/setores", "/configuracoes/auditoria", "/configuracoes/privacidade",
+  "/configuracoes/onboarding", "/configuracoes/rotinas", "/configuracoes/fluxos", "/configuracoes/cadencias", "/configuracoes/funis", "/configuracoes/propostas", "/configuracoes/setores",
+  "/configuracoes/integracoes", "/configuracoes/acesso-contas", "/configuracoes/nomenclatura", "/configuracoes/relatorios", "/configuracoes/whatsapp", "/configuracoes/auditoria", "/configuracoes/privacidade",
 ];
 const users: string[] = [];
 const timings: { role: string; path: string; ms: number }[] = [];
@@ -110,6 +114,29 @@ for (const role of ROLES) {
       await page.goto("/comercial");
       const tabs = await page.getByRole("navigation", { name: "Seções do comercial" }).getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
       for (const tab of tabs.slice(1)) await visit(page, role, tab, problems);
+    }
+    // Anúncios: todas as abas e o detalhe da primeira campanha da lista.
+    if (visible.has("/anuncios")) {
+      await page.goto("/anuncios");
+      const tabs = await page.getByRole("navigation", { name: "Seções de anúncios" }).getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")!.split("?")[0]));
+      for (const tab of tabs.slice(1)) await visit(page, role, tab, problems);
+      await page.goto("/anuncios/campanhas?periodo=30d");
+      const c = page.locator('main a[href^="/anuncios/campanhas/"]').filter({ hasNotText: /Nova campanha/ }).first();
+      if (await c.count()) await visit(page, role, (await c.getAttribute("href"))!, problems);
+    }
+    // Setores: a visão de cada setor que aparece.
+    if (visible.has("/setores")) {
+      await page.goto("/setores");
+      const sectors = await page.locator('main a[href^="/setores/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!.split("?")[0]))]);
+      for (const sec of sectors.slice(0, 6)) await visit(page, role, sec, problems);
+    }
+    // Uma demanda (página do card).
+    if (visible.has("/tarefas")) {
+      const { data: t } = await admin.from("tasks").select("id").is("deleted_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (t) {
+        await page.goto(`/tarefas/${t.id}`).catch(() => undefined);
+        if (!page.url().includes("sem-acesso") && !(await page.getByRole("heading", { name: "Página não encontrada" }).count())) await visit(page, role, `/tarefas/${t.id}`, problems);
+      }
     }
     if (visible.has("/treinamentos")) {
       await page.goto("/treinamentos");
