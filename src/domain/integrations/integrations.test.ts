@@ -61,3 +61,12 @@ describe("evento na Google Agenda", () => {
     expect(body.location).toBe("Rua A, 10");
   });
 });
+
+describe("erros da gestão do Google Ads em português", () => {
+  it("palavra repetida, caractere inválido e longa demais", () => {
+    expect(googleErrorMessage("DUPLICATE_ADGROUP_CRITERION").message).toMatch(/já existe/);
+    expect(googleErrorMessage("KEYWORD_HAS_INVALID_CHARS").message).toMatch(/caracteres/);
+    expect(googleErrorMessage("KEYWORD_HAS_TOO_MANY_WORDS").message).toMatch(/até 10 palavras/);
+    expect(googleErrorMessage("OPERATION_NOT_PERMITTED_FOR_CONTEXT").expired).toBe(false);
+  });
+});

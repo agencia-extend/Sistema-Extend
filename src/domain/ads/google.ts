@@ -112,3 +112,21 @@ export function mergeSearchTerms<T extends { term: string; adGroupId: string } &
   }
   return [...merged.values()].sort((a, b) => b.impressions - a.impressions || b.clicks - a.clicks);
 }
+
+export const MATCH_TYPES = ["EXACT", "PHRASE", "BROAD"] as const;
+export type MatchTypeKey = (typeof MATCH_TYPES)[number];
+
+/**
+ * Texto de palavra-chave aceito pelo Google: sem os sinais de correspondência ([ ] " +), sem caracteres proibidos,
+ * espaços normalizados, até 10 palavras e 80 caracteres. Devolve o erro em português quando não dá para usar.
+ */
+export function cleanKeyword(raw: string): { text: string } | { error: string } {
+  const text = raw.replace(/[[\]"+]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  if (!text) return { error: "Escreva a palavra-chave." };
+  if (/[!@%^*()={};~`<>?\|,]/.test(text)) return { error: "A palavra-chave tem caracteres que o Google não aceita. Use só letras, números e espaços." };
+  if (text.split(" ").length > 10 || text.length > 80) return { error: "A palavra-chave é longa demais (até 10 palavras e 80 caracteres)." };
+  return { text };
+}
+
+/** Concorrência do Planejador em português. */
+export const COMPETITION_LABEL: Record<string, string> = { LOW: "Baixa", MEDIUM: "Média", HIGH: "Alta", UNSPECIFIED: "—", UNKNOWN: "—" };

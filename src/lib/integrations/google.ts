@@ -95,6 +95,10 @@ async function adsRequest<T>(accessToken: string, path: string, init: RequestIni
   }
 }
 
+/** POST na Google Ads API (mutações e Planejador de palavras-chave). Erros viram GoogleError em português. */
+export const adsPost = <T,>(accessToken: string, path: string, body: unknown, login: string | null) =>
+  adsRequest<T>(accessToken, path, { method: "POST", body: JSON.stringify(body) }, login);
+
 export async function search<T>(accessToken: string, customerId: string, query: string, login: string | null): Promise<T[]> {
   const out: T[] = [];
   let pageToken: string | undefined;

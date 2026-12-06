@@ -13,6 +13,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { getModuleAccounts } from "@/features/ads/module-queries";
 import { AdsFilterBar } from "@/features/ads/components/module/ads-filter-bar";
 import { KeywordsTable, SearchTermsTable } from "@/features/ads/components/module/google-tables";
+import { GoogleIdeas } from "@/features/ads/components/module/google-ideas";
 import { googleKeywords, googleSearchTerms, type KeywordRow, type SearchTermRow } from "@/lib/ads/google-keywords";
 import { GoogleError } from "@/lib/integrations/google";
 import { accessToken, getConnection } from "@/lib/integrations/store";
@@ -24,9 +25,13 @@ export const maxDuration = 60;
 const TABS = [
   { key: "palavras", label: "Palavras-chave" },
   { key: "termos", label: "Termos de pesquisa" },
+  { key: "sugestoes", label: "Sugestões" },
 ] as const;
 
-/** RF-ADS-08 (como no HubSystem): palavras-chave e termos de pesquisa de uma conta do Google Ads, consultados na hora. */
+/**
+ * RF-ADS-08 (como no HubSystem): palavras-chave e termos de pesquisa de uma conta do Google Ads, consultados na hora, e
+ * sugestões do Planejador. Quem cuida do tráfego do cliente pausa/ativa palavras, adiciona termos e negativas.
+ */
 export default async function GooglePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requirePermission(["ads.read"]);
   const sp = await searchParams;
@@ -50,6 +55,13 @@ export default async function GooglePage({ searchParams }: { searchParams: Promi
   }
 
   const account = google.find((a) => a.id === filters.accountId) ?? google[0];
+  const supabase = await createClient();
+  const [{ data: manageable }, { data: groups }] = await Promise.all([
+    supabase.rpc("ad_accounts_manageable", { p_ids: [account.id] }),
+    tab === "sugestoes" ? supabase.from("ad_sets").select("external_id, name").eq("ad_account_id", account.id).order("name") : Promise.resolve({ data: [] as { external_id: string; name: string }[] }),
+  ]);
+  const canManage = Boolean(user.permissions["ads.manage"]) && ((manageable ?? []) as string[]).includes(account.id);
+  const manage = canManage ? { accountId: account.id } : null;
   let keywords: KeywordRow[] = [];
   let terms: SearchTermRow[] = [];
   let error: string | null = null;
@@ -59,7 +71,7 @@ export default async function GooglePage({ searchParams }: { searchParams: Promi
     if (!acc || !conn || conn.status !== "active") throw new GoogleError("invalid_grant");
     const ctx = { token: await accessToken(conn), customerId: acc.external_id.replace(/\D/g, ""), login: acc.login_customer_id?.replace(/\D/g, "") || null };
     if (tab === "palavras") keywords = await googleKeywords(ctx, filters.from, filters.to);
-    else terms = await googleSearchTerms(ctx, filters.from, filters.to);
+    else if (tab === "termos") terms = await googleSearchTerms(ctx, filters.from, filters.to);
   } catch (e) {
     error = e instanceof GoogleError ? e.message : "O Google Ads não respondeu agora. Tente de novo em alguns minutos.";
   }
@@ -87,7 +99,16 @@ export default async function GooglePage({ searchParams }: { searchParams: Promi
           </Link>
         ))}
       </nav>
-      {error ? <FormAlert>{error}</FormAlert> : tab === "palavras" ? <KeywordsTable rows={keywords} /> : <SearchTermsTable rows={terms} />}
+      {tab === "sugestoes" ? (
+        <GoogleIdeas accountId={account.id} canManage={canManage} seeds={[]} adGroups={(groups ?? []).map((g) => ({ id: g.external_id, name: g.name }))} />
+      ) : error ? (
+        <FormAlert>{error}</FormAlert>
+      ) : tab === "palavras" ? (
+        <KeywordsTable rows={keywords} manage={manage} />
+      ) : (
+        <SearchTermsTable rows={terms} manage={manage} />
+      )}
+      {!canManage && user.permissions["ads.manage"] && <p className="text-xs text-muted-foreground">Para pausar palavras, adicionar termos e negativar, é preciso cuidar do tráfego deste cliente e o Google Ads estar conectado.</p>}
     </>
   );
 }

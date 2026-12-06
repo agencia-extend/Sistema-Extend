@@ -33,7 +33,7 @@ test("anúncios: palavras-chave do Google", async ({ page }) => {
     await expect(page.getByRole("link", { name: "Abrir Integrações" })).toHaveAttribute("href", "/configuracoes/integracoes");
     return;
   }
-  await expect(page.getByRole("table", { name: "Palavras-chave" }).or(page.getByText(/Nenhuma palavra-chave nesta conta/)).or(page.getByRole("alert"))).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("table", { name: "Palavras-chave" }).or(page.getByText(/Nenhuma palavra-chave nesta conta/)).or(page.getByRole("alert")).first()).toBeVisible({ timeout: 60_000 });
   await page.getByRole("link", { name: "Termos de pesquisa" }).click();
-  await expect(page.getByRole("table", { name: "Termos de pesquisa" }).or(page.getByText(/Nenhum termo de pesquisa/)).or(page.getByRole("alert"))).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("table", { name: "Termos de pesquisa" }).or(page.getByText(/Nenhum termo de pesquisa/)).or(page.getByRole("alert")).first()).toBeVisible({ timeout: 60_000 });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { googleAdStatus, googleInsight, googleObjective, googleStatus, microsToCents, keywordMetrics, keywordKpis, mergeSearchTerms } from "./google";
+import { googleAdStatus, googleInsight, googleObjective, googleStatus, microsToCents, keywordMetrics, keywordKpis, mergeSearchTerms, cleanKeyword } from "./google";
 import { kpis, resultKind } from "./index";
 
 describe("Google Ads → tabelas do sistema", () => {
@@ -51,5 +51,17 @@ describe("palavras-chave e termos (RF-ADS-08)", () => {
       { term: "dentista", adGroupId: "2", impressions: 1, clicks: 0, costCents: 0, conversions: 0 },
     ];
     expect(mergeSearchTerms(rows).map((r) => [r.term, r.adGroupId, r.impressions, r.clicks])).toEqual([["clareamento", "1", 30, 3], ["dentista", "1", 15, 3], ["dentista", "2", 1, 0]]);
+  });
+});
+
+describe("texto da palavra-chave", () => {
+  it("limpa sinais de correspondência e espaços", () => {
+    expect(cleanKeyword('  [Clareamento   Dental] ')).toEqual({ text: "clareamento dental" });
+    expect(cleanKeyword('"dentista 24h"')).toEqual({ text: "dentista 24h" });
+  });
+  it("recusa vazio, caracteres proibidos e longa demais", () => {
+    expect(cleanKeyword("   ")).toEqual({ error: "Escreva a palavra-chave." });
+    expect("error" in cleanKeyword("dentista!")).toBe(true);
+    expect("error" in cleanKeyword(Array(11).fill("a").join(" "))).toBe(true);
   });
 });

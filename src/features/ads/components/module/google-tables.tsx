@@ -1,6 +1,10 @@
 import { KEYWORD_STATUS_LABEL, MATCH_LABEL, TERM_STATUS_LABEL, keywordKpis } from "@/domain/ads/google";
 import { formatBRL } from "@/domain/shared/money";
 import type { KeywordRow, SearchTermRow } from "@/lib/ads/google-keywords";
+import { KeywordStatusButton, TermActions } from "./google-row-actions";
+
+/** Com `manage`, cada linha ganha as ações (pausar/ativar palavra; adicionar ou negativar termo). */
+type Manage = { accountId: string } | null;
 
 const int = (n: number) => n.toLocaleString("pt-BR");
 const pct = (n: number | null) => (n === null ? "—" : `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`);
@@ -14,7 +18,7 @@ function Empty({ children }: { children: string }) {
 const TH = "px-2.5 py-2.5 text-right font-medium";
 
 /** Palavras-chave com correspondência, situação, índice de qualidade e números do período (RF-ADS-08). */
-export function KeywordsTable({ rows }: { rows: KeywordRow[] }) {
+export function KeywordsTable({ rows, manage = null }: { rows: KeywordRow[]; manage?: Manage }) {
   if (!rows.length) return <Empty>Nenhuma palavra-chave nesta conta (campanhas de Pesquisa com palavras-chave aparecem aqui).</Empty>;
   return (
     <div className="overflow-x-auto rounded-xl border bg-surface">
@@ -31,6 +35,7 @@ export function KeywordsTable({ rows }: { rows: KeywordRow[] }) {
             <th scope="col" className={TH}>Custo</th>
             <th scope="col" className={TH}>Conversões</th>
             <th scope="col" className="px-4 py-2.5 text-right font-medium">Custo/conversão</th>
+            {manage && <th scope="col" className="px-2 py-2.5"><span className="sr-only">Ações</span></th>}
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -51,6 +56,7 @@ export function KeywordsTable({ rows }: { rows: KeywordRow[] }) {
                 <td className="px-2.5 py-2.5 text-right font-medium whitespace-nowrap tabular-nums">{formatBRL(k.costCents)}</td>
                 <td className="px-2.5 py-2.5 text-right tabular-nums">{conv(k.conversions)}</td>
                 <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">{money(kpi.cpaCents)}</td>
+                {manage && <td className="px-2 py-1.5 text-right"><KeywordStatusButton accountId={manage.accountId} adGroupId={k.adGroupId} criterionId={k.criterionId} text={k.text} status={k.status} /></td>}
               </tr>
             );
           })}
@@ -61,7 +67,7 @@ export function KeywordsTable({ rows }: { rows: KeywordRow[] }) {
 }
 
 /** Termos que acionaram os anúncios no período, com a palavra-chave que acionou (RF-ADS-08). */
-export function SearchTermsTable({ rows }: { rows: SearchTermRow[] }) {
+export function SearchTermsTable({ rows, manage = null }: { rows: SearchTermRow[]; manage?: Manage }) {
   if (!rows.length) return <Empty>Nenhum termo de pesquisa no período. Termos aparecem quando há impressões em campanhas de Pesquisa.</Empty>;
   return (
     <div className="overflow-x-auto rounded-xl border bg-surface">
@@ -75,6 +81,7 @@ export function SearchTermsTable({ rows }: { rows: SearchTermRow[] }) {
             <th scope="col" className={TH}>CTR</th>
             <th scope="col" className={TH}>Custo</th>
             <th scope="col" className="px-4 py-2.5 text-right font-medium">Conversões</th>
+            {manage && <th scope="col" className="px-2 py-2.5"><span className="sr-only">Ações</span></th>}
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -90,6 +97,7 @@ export function SearchTermsTable({ rows }: { rows: SearchTermRow[] }) {
               <td className="px-2.5 py-2.5 text-right tabular-nums">{pct(keywordKpis(t).ctr)}</td>
               <td className="px-2.5 py-2.5 text-right font-medium whitespace-nowrap tabular-nums">{formatBRL(t.costCents)}</td>
               <td className="px-4 py-2.5 text-right tabular-nums">{conv(t.conversions)}</td>
+              {manage && <td className="px-2 py-1.5"><TermActions accountId={manage.accountId} term={t.term} adGroupId={t.adGroupId} campaignId={t.campaignId} adGroup={t.adGroup} campaign={t.campaign} /></td>}
             </tr>
           ))}
         </tbody>

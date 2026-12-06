@@ -1,5 +1,14 @@
 # 06 — Decisões e pendências
 
+## Gestão do Google Ads como no HubSystem (06/12/2026)
+Pedido do Henrique ("faça a parte do Google Ads igual ao meu outro sistema"):
+- **Campanhas do Google:** pausar/ativar campanha, grupo e anúncio; orçamento diário e nome da campanha (o mesmo "Ajustar" da Meta; duplicar continua só na Meta, o Google não tem cópia pela API).
+- **Palavras-chave:** pausar/ativar cada palavra. **Termos de pesquisa:** "Adicionar" (vira palavra-chave do grupo onde apareceu) e "Negativar" (negativa na campanha), com a correspondência (exata, frase, ampla).
+- **Aba Sugestões:** ideias do Planejador de palavras-chave (Brasil, português) a partir de palavras e/ou do site, com buscas por mês, concorrência e lance; as marcadas entram num grupo.
+- Mesma regra da Meta: `ad_accounts_manageable` agora aceita contas do Google com a conexão ativa e `adwords` (migration `20261206000500`); toda mudança vai para o registro de alterações do cliente. Texto da palavra validado (`cleanKeyword`) e erros do Google em português.
+- Testes: `63_gestao_google.test.sql` (5), Vitest, `e2e/60-gestao-google.spec.ts` (conexão de teste com token inválido: o Google recusa de verdade e nada muda), `e2e/35` (Meta segue igual). **Falta conferir com a MCC conectada.**
+- Roteiro das integrações: `docs/20-roteiro-integracoes.md`. Decisões: planos gratuitos da Vercel e do Supabase mantidos; equipe aceita os convites depois de 07/12/2026.
+
 ## Revisão geral (06/12/2026)
 - **Varredura** (`e2e/00-varredura.spec.ts`, atualizada com todas as telas do menu, configurações, abas de Anúncios, setores e uma demanda): 12 papéis, 264 telas em produção, nenhum erro; o que fica fora do menu de cada papel fica bloqueado.
 - **Segurança (alertas do Supabase):** 51 funções SECURITY DEFINER deixaram de ser chamáveis por quem não entrou (`20261206000400`); `search_path` fixo em 2 funções; 4 regras da privacidade com `(select auth.uid())`. Sem nenhum alerta de nível erro. Fica o aviso de "senhas vazadas" (proteção do Auth só no plano pago).

@@ -80,6 +80,14 @@ export function googleErrorMessage(reason: string | undefined, status?: number):
     return { message: "A conta Google conectada não tem acesso a esta conta de anúncio. Conecte com o e-mail que administra a MCC.", expired: false };
   if (reason === "SERVICE_DISABLED" || status === 403)
     return { message: "A API não está ativada no projeto do Google Cloud. Ative a Google Ads API (e a Google Calendar API) na biblioteca de APIs.", expired: false };
+  if (reason === "DUPLICATE_RESOURCE" || reason === "DUPLICATE_ADGROUP_CRITERION" || reason === "DUPLICATE_CAMPAIGN_CRITERION")
+    return { message: "Essa palavra-chave já existe aí, com a mesma correspondência.", expired: false };
+  if (reason === "KEYWORD_HAS_INVALID_CHARS" || reason === "INVALID_KEYWORD_TEXT")
+    return { message: "A palavra-chave tem caracteres que o Google não aceita. Use só letras, números e espaços.", expired: false };
+  if (reason === "KEYWORD_HAS_TOO_MANY_WORDS" || reason === "KEYWORD_TEXT_TOO_LONG")
+    return { message: "A palavra-chave é longa demais (até 10 palavras e 80 caracteres).", expired: false };
+  if (reason === "OPERATION_NOT_PERMITTED_FOR_CONTEXT" || reason === "OPERATION_NOT_PERMITTED_FOR_REMOVED_RESOURCE")
+    return { message: "O Google não deixa fazer isso neste item (ele pode ter sido removido ou ser de um tipo de campanha que não aceita).", expired: false };
   if (status === 429 || reason === "RESOURCE_EXHAUSTED")
     return { message: "O Google limitou as consultas por alguns minutos. Tente de novo mais tarde.", expired: false };
   return { message: "O Google recusou a consulta. Tente de novo; se continuar, reconecte.", expired: false };
