@@ -3,8 +3,16 @@
 ## Um banco só (06/12/2026)
 Decisão do Henrique: **não criar o `extend-prod`**; desenvolvimento, testes e produção continuam no mesmo projeto Supabase (`iuqcpcrpnwwquxxbleyw`, us-east-1, plano gratuito). Consequências e cuidados:
 - Os testes de banco (`npm run db:test`) e os E2E rodam contra os dados reais: só com `begin … rollback` (banco) e contas/registros temporários com domínio `.test` apagados no fim (E2E). Migration nova é aplicada direto em produção, com o aval do Henrique.
-- **Sem backup restaurável:** o plano gratuito não guarda backups (consulta de 06/12: 0). Proteção depende de backup próprio (ver abaixo).
+- **Sem backup restaurável no Supabase:** o plano gratuito não guarda backups (consulta de 06/12: 0). A proteção é o backup próprio abaixo.
 - Os dados ficam nos EUA (us-east-1): a política de privacidade já declara a transferência internacional.
+
+### Backup diário no computador do Henrique
+- `scripts/backup-db.mjs`: `pg_dump` (imagem `postgres:17.6-alpine` no Docker, mesma versão maior do Supabase, 17) em formato comprimido para `D:\MEU SERVIDOR\Backups\extend\extend-AAAA-MM-DD_HHMM.dump` (pasta trocável por `BACKUP_DIR`), guarda 30 dias e registra em `backup.log`. Espera o Docker subir até 3 minutos. A senha do banco vai por variável de ambiente para o contêiner, sem aparecer na linha de comando nem no log.
+- Tarefa do Windows **"Extend - backup do banco"**: todo dia às 3h30; se o computador estiver desligado, roda quando ligar.
+- **Testado em 06/12:** backup de 6,2 MB (banco de 126 MB) restaurado num Postgres temporário com os mesmos números da produção (70 clientes, 1.241 tarefas, 4 perfis, 630 mensagens do WhatsApp, 6 usuários). Só faltam, fora do Supabase, as extensões `pg_cron` e `supabase_vault` (11 avisos esperados).
+- **Não inclui** os arquivos do Storage (PDFs de relatório, mídias do Atendimento, anexos).
+- **Restaurar** (num projeto Supabase novo ou limpo): `docker run --rm -e PGURL -v "D:\MEU SERVIDOR\Backups\extend:/backup" postgres:17.6-alpine pg_restore -d "$PGURL" --no-owner --no-privileges --clean --if-exists /backup/<arquivo>.dump`, com `PGURL` = conexão do banco de destino; depois `node scripts/configure-jobs.mjs <url do sistema>` recria as rotinas e o segredo dos jobs.
+- Depende do computador ligado e do Docker aberto (o mesmo do WhatsApp). Para ter cópia fora do computador, colocar a pasta no Google Drive para computador.
 
 ## Sem Sentry por enquanto (06/12/2026)
 Decisão do Henrique: não configurar o Sentry agora. O código continua pronto (`src/instrumentation.ts` e `src/instrumentation-client.ts` só enviam com `SENTRY_DSN`/`NEXT_PUBLIC_SENTRY_DSN`); sem as variáveis, nada é enviado. Consequência: erros em produção só aparecem nos registros da Vercel (histórico curto, sem aviso) ou quando a equipe reporta.
