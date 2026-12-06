@@ -6,6 +6,13 @@ Diagnóstico atualizado em [19-revisao-convites-2026-11-30.md](19-revisao-convit
 
 Verificação adicional: `e2e/49-convite-aceite.spec.ts` passou em desktop e celular na versão publicada (2/2): expiração, aceite com criação de senha, entrada, uso único e bloqueio de acesso administrativo. A entrega SMTP continua dependendo do SPF.
 
+## SPF corrigido e convites voltando a sair (05/12/2026)
+O Henrique trocou o SPF na HostGator (Zone Editor) por `v=spf1 include:spf.titan.email ~all`, o único registro SPF do domínio; MX (Titan) e a verificação da Meta ficaram como estavam.
+- Conferido nos dois DNS da HostGator (`ns00222`/`ns00223`), no Google (8.8.8.8) e no Cloudflare (1.1.1.1): o valor novo já aparece.
+- Convite do Luiz reenviado pela tela Configurações › Usuários em produção ("Convite reenviado"). O log do Supabase Auth registrou `/invite` com 200, sem a recusa `550 5.7.4` de 30/11.
+- **Falta confirmar:** o recebimento no Gmail do Luiz (caixa de entrada ou spam) e o aceite.
+- **Recomendado:** ativar o DKIM do Titan (no painel do Titan, copiar o registro TXT `titan1._domainkey`, que ainda não existe; o `default._domainkey` atual é da hospedagem) e criar um DMARC (`_dmarc`, começando com `v=DMARC1; p=none`). Isso diminui a chance de cair no spam.
+
 ## Contas de anúncio da Meta saem do cliente "Teste" (05/12/2026)
 As 5 contas da Meta (EXTEND - 01, 02 e 03, HG BRASIL, luz da meia noite) estavam ligadas ao cliente "Teste", criado em 16/11 para os testes. São da gestão de tráfego do Luiz; por decisão do Henrique ficam na própria agência até o Luiz distribuir cada conta ao cliente certo (aba Anúncios do cliente).
 - Movidas para o cliente já existente **Extend (marketing próprio)** (não foi criado outro cliente da agência, para não duplicar): `ad_accounts` (5), `client_accounts` (5), `ad_rejections` (3) e `ad_alerts` resolvidos (2).
