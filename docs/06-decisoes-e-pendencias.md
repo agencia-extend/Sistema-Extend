@@ -1,5 +1,11 @@
 # 06 — Decisões e pendências
 
+## WhatsApp ligado e grupo de relatórios (05/12/2026)
+- Túnel do WAHA ligado (`docker compose --profile tunnel up -d` em `infra/waha`); o aviso do endereço entrou na 2ª tentativa (a 1ª deu 502 com o túnel ainda propagando, e o `anuncio` repete a cada 30 s).
+- **Número conectado: o WhatsApp pessoal do Henrique, por decisão dele, para os testes.** Trocar pelo número da Extend antes do uso pela equipe (desconectar em Configurações › WhatsApp e ler o QR Code com o celular da Extend). As conversas pessoais que entraram (10 conversas, 630 mensagens em 05/12) aparecem no Atendimento para quem tem `inbox.*`: hoje só admin e Comercial.
+- Grupo **"Relatórios Anúncios - Clientes 📊📎"** (criado pelo Henrique) marcado como grupo de relatórios pela tela. Mensagem de teste e um relatório real (Extend (marketing próprio), 29/11 a 05/12, com PDF) enviados pela tela com sucesso.
+- **Limites enquanto roda neste computador:** o WhatsApp só funciona com o computador e o Docker ligados (o relatório automático de segunda às 9h e os alertas dependem disso), e o endereço do túnel muda a cada reinício (o `anuncio` atualiza sozinho). A solução definitiva é a VPS da Extend (`infra/waha/README.md`, "Na VPS").
+
 ## Liberação de contas por gestor (RF-PER-06, 05/12/2026)
 Configurações › **Acesso às contas** (permissão `ads.access.manage`: admin e gerente de tráfego). Lista os gestores (equipe ativa que lê anúncios só por cliente e tem `ads.manage`), com quantos clientes acompanham e as contas liberadas; "Liberar contas" abre a escolha com busca, agrupada por cliente.
 - **Decisão:** a liberação soma ao acesso pela equipe do cliente (RF-ADS-09: "contas liberadas/dos clientes atribuídos"); ninguém perde o que já via. Vale para os dados da conta e para ajustar campanhas; metas, alertas, relatórios e a ficha seguem pelo cliente.
