@@ -19,7 +19,7 @@ O sistema vai ser usado no dia a dia por uma agência real. Uma etapa só está 
 
 - Tudo nas contas **da Extend**: Supabase, Vercel, app da Meta, Google Cloud/Google Ads, WhatsApp, Drive. Nada vinculado a contas pessoais do desenvolvedor.
 - Segredos só em variáveis de ambiente (`.env.local` fora do git; `.env.example` só com os nomes). Nunca comitar chave, token ou senha. Tokens de terceiros ficam cifrados no banco (AES-256-GCM).
-- Dois projetos Supabase: `extend-dev` (desenvolvimento e testes) e `extend-prod`. Migrations versionadas em `supabase/migrations`, aplicadas por comando explícito.
+- Um projeto Supabase só (decisão de 06/12/2026, ver `docs/06`): desenvolvimento, testes e produção no mesmo banco, com dados reais. Testes de banco sempre com `rollback`; E2E com registros temporários (`.test`) apagados no fim; migration nova só com o aval do Henrique. Migrations versionadas em `supabase/migrations`, aplicadas por comando explícito.
 
 ## Stack (ver `docs/02-arquitetura-e-dados.md`)
 

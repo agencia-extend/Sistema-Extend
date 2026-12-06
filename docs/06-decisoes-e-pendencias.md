@@ -1,5 +1,11 @@
 # 06 — Decisões e pendências
 
+## Um banco só (06/12/2026)
+Decisão do Henrique: **não criar o `extend-prod`**; desenvolvimento, testes e produção continuam no mesmo projeto Supabase (`iuqcpcrpnwwquxxbleyw`, us-east-1, plano gratuito). Consequências e cuidados:
+- Os testes de banco (`npm run db:test`) e os E2E rodam contra os dados reais: só com `begin … rollback` (banco) e contas/registros temporários com domínio `.test` apagados no fim (E2E). Migration nova é aplicada direto em produção, com o aval do Henrique.
+- **Sem backup restaurável:** o plano gratuito não guarda backups (consulta de 06/12: 0). Proteção depende de backup próprio (ver abaixo).
+- Os dados ficam nos EUA (us-east-1): a política de privacidade já declara a transferência internacional.
+
 ## Sem Sentry por enquanto (06/12/2026)
 Decisão do Henrique: não configurar o Sentry agora. O código continua pronto (`src/instrumentation.ts` e `src/instrumentation-client.ts` só enviam com `SENTRY_DSN`/`NEXT_PUBLIC_SENTRY_DSN`); sem as variáveis, nada é enviado. Consequência: erros em produção só aparecem nos registros da Vercel (histórico curto, sem aviso) ou quando a equipe reporta.
 
