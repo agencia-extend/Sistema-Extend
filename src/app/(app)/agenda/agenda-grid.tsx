@@ -5,13 +5,17 @@ import { cn } from "@/lib/utils";
 
 export type AgendaItem = {
   id: string;
-  kind: "gravacao" | "reuniao" | "evento" | "bloqueio" | "prazo" | "trabalho";
+  kind: "gravacao" | "reuniao" | "evento" | "bloqueio" | "prazo" | "trabalho" | "google";
   title: string;
   start: string;
   end: string | null;
   sub: string;
   href: string | null;
   done?: boolean;
+  /** Dia inteiro (eventos do Google sem horário): aparece em cada dia do intervalo, sem hora. */
+  allDay?: boolean;
+  /** Link para fora do sistema (evento no Google Agenda), abre em outra aba. */
+  external?: boolean;
   editable?: boolean;
   event?: Parameters<typeof EventDialog>[0]["preset"];
 };
@@ -23,8 +27,9 @@ const KIND_STYLE: Record<AgendaItem["kind"], string> = {
   bloqueio: "border-l-neutral-status",
   prazo: "border-l-danger",
   trabalho: "border-l-success",
+  google: "border-l-[#4285F4]",
 };
-const KIND_LABEL: Record<AgendaItem["kind"], string> = { ...EVENT_KIND, prazo: "Prazo", trabalho: "Trabalhado" } as Record<AgendaItem["kind"], string>;
+const KIND_LABEL: Record<AgendaItem["kind"], string> = { ...EVENT_KIND, prazo: "Prazo", trabalho: "Trabalhado", google: "Google Agenda" } as Record<AgendaItem["kind"], string>;
 const WEEK = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 
 const hhmm = (iso: string) => new Date(new Date(iso).getTime() - 3 * 3600_000).toISOString().slice(11, 16);
@@ -33,8 +38,8 @@ function Item({ it, team, sectors, clients, compact }: { it: AgendaItem; team: {
   const body = (
     <span className={cn("grid gap-0.5 rounded-md border border-l-4 bg-card px-2 py-1.5 text-left text-xs hover:border-brand/50", KIND_STYLE[it.kind], it.done && "opacity-60")}>
       <span className="flex gap-1.5 text-muted-foreground tabular">
-        {hhmm(it.start)}
-        {it.end && `–${hhmm(it.end)}`}
+        {it.allDay ? "Dia todo" : hhmm(it.start)}
+        {!it.allDay && it.end && `–${hhmm(it.end)}`}
         <span>· {KIND_LABEL[it.kind]}</span>
       </span>
       <span className={cn("font-medium text-foreground", compact ? "line-clamp-1" : "line-clamp-2")}>{it.title}</span>
@@ -42,6 +47,7 @@ function Item({ it, team, sectors, clients, compact }: { it: AgendaItem; team: {
     </span>
   );
   if (it.event && it.editable) return <EventDialog team={team} sectors={sectors} clients={clients} preset={it.event} trigger={<button type="button" className="w-full">{body}</button>} />;
+  if (it.href && it.external) return <a href={it.href} target="_blank" rel="noreferrer" className="block" aria-label={`${it.title} (abre no Google Agenda)`}>{body}</a>;
   if (it.href) return <Link href={it.href} className="block">{body}</Link>;
   return body;
 }
@@ -66,8 +72,14 @@ export function AgendaGrid({
   clients: { id: string; name: string }[];
 }) {
   const byDay = new Map<string, AgendaItem[]>(days.map((d) => [d, []]));
-  for (const it of items) byDay.get(spDayKey(it.start))?.push(it);
-  for (const list of byDay.values()) list.sort((a, b) => a.start.localeCompare(b.start));
+  for (const it of items) {
+    if (it.allDay && it.end) {
+      // Dia inteiro: do primeiro dia até o dia anterior ao fim (fim exclusivo, como no Google).
+      const last = spDayKey(new Date(new Date(it.end).getTime() - 1));
+      for (const d of days) if (d >= spDayKey(it.start) && d <= last) byDay.get(d)?.push(it);
+    } else byDay.get(spDayKey(it.start))?.push(it);
+  }
+  for (const list of byDay.values()) list.sort((a, b) => Number(Boolean(b.allDay)) - Number(Boolean(a.allDay)) || a.start.localeCompare(b.start));
 
   if (view === "mes") {
     return (

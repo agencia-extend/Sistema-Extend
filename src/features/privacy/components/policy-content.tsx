@@ -77,7 +77,7 @@ export function PolicyContent({ c }: { c: Controller }) {
           <li><strong>Vercel</strong>: hospedagem do sistema (servidores nos Estados Unidos, ao lado do banco de dados).</li>
           <li><strong>Titan (contratado pela HostGator)</strong>: envio dos e-mails do sistema.</li>
           <li><strong>Serviços de aviso dos navegadores</strong> (Google, Apple, Mozilla, Microsoft): entregam o aviso no seu aparelho, com o título e o texto do aviso.</li>
-          <li><strong>Meta (Facebook e Instagram) e Google (Google Ads e Google Agenda)</strong>: só quando a agência ou você conecta essas contas ao sistema; o que é lido e enviado está no item 5.</li>
+          <li><strong>Meta (Facebook e Instagram) e Google (Google Ads, Google Agenda e Google Drive)</strong>: só quando a agência ou você conecta essas contas ao sistema; o que é lido e enviado está no item 5.</li>
           <li><strong>YouTube, Loom, Google Drive e Vimeo</strong>: só quando uma aula de treinamento tem vídeo dessas plataformas e você abre a aula. Vídeos do YouTube usam o modo de privacidade reforçada.</li>
         </List>
         <p>Também podemos informar dados a autoridades quando a lei ou uma ordem judicial exigir.</p>
@@ -92,7 +92,8 @@ export function PolicyContent({ c }: { c: Controller }) {
             ["Meta da agência (BM da Extend) e Facebook de um gestor", "Lê o nome e o identificador da pessoa ou do usuário do sistema conectado, os portfólios empresariais (BMs) e as contas de anúncio a que ele tem acesso, com nome, moeda e situação. Os números de campanhas e anúncios das contas escolhidas entram quando a sincronização for ligada. Não publica nem altera anúncios."],
             ["Facebook de um cliente da agência", "Quando o próprio cliente autoriza pelo link que a agência envia (ou um gestor conecta com o Facebook do cliente): lê o nome e o identificador do perfil, os portfólios empresariais e as contas de anúncio a que ele tem acesso, com nome, moeda e situação, para ligar essas contas ao cliente. Os números das contas escolhidas entram quando a sincronização for ligada. Não publica nem altera anúncios e não lê mensagens."],
             ["Google Ads da agência", "Lê o e-mail da conta Google conectada, as contas de administrador (MCC) e as contas de anúncio dentro delas, com nome, moeda e situação. Não altera campanhas."],
-            ["Google Agenda de cada pessoa", "Lê o e-mail da conta. Cria na sua conta uma agenda separada chamada “Sistema Extend” e coloca nela apenas os eventos do sistema em que você participa ou que você criou. Não tem acesso às suas outras agendas nem aos outros eventos."],
+            ["Google Agenda de cada pessoa", "Lê o e-mail da conta e os eventos da sua agenda principal (título, horário, local e link da reunião) para mostrá-los só para você na Agenda do sistema; ninguém mais da equipe vê esses eventos. Cria, altera e apaga na sua agenda principal apenas os eventos do sistema em que você participa ou que você criou. Não lê as suas outras agendas, a descrição nem os convidados dos seus eventos."],
+            ["Google Drive da agência", "Lê o e-mail da conta Google da agência. Cria a pasta “Sistema Extend”, uma pasta por cliente e os arquivos que a equipe envia pelo sistema, e libera o link desses arquivos para quem tiver o endereço. Só enxerga as pastas e os arquivos que o próprio sistema criou; não tem acesso ao restante do Drive."],
           ]}
         />
         <p>

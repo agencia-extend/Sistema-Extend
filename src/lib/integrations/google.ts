@@ -6,8 +6,10 @@ import { env, redirectUri } from "./config";
 // O acesso à Google Ads API vem do projeto do Google Cloud (o developer token foi aposentado em 09/2026).
 export const GOOGLE_SCOPES: Record<Purpose, string[]> = {
   ads: ["openid", "email", "https://www.googleapis.com/auth/adwords"],
-  // Escopo mais restrito: só a agenda "Sistema Extend" que o próprio app cria na conta da pessoa.
-  calendar: ["openid", "email", "https://www.googleapis.com/auth/calendar.app.created"],
+  // Agenda principal da pessoa (como no HubSystem): eventos do sistema vão para ela e os dela aparecem na Agenda.
+  calendar: ["openid", "email", "https://www.googleapis.com/auth/calendar.events"],
+  // Só os arquivos e pastas que o próprio sistema cria no Drive da agência (não exige a verificação longa do Google).
+  drive: ["openid", "email", "https://www.googleapis.com/auth/drive.file"],
 };
 const adsApi = () => `https://googleads.googleapis.com/${env("GOOGLE_ADS_API_VERSION") || "v26"}`;
 
@@ -157,39 +159,38 @@ export async function googleDiscover(accessToken: string): Promise<{ managers: G
   return { managers, accounts: [...accounts.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")) };
 }
 
-export const APP_CALENDAR_NAME = "Sistema Extend";
-const CAL = "https://www.googleapis.com/calendar/v3/calendars";
+const PRIMARY = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 
 async function calendarCall<T>(accessToken: string, method: string, url: string, body?: unknown): Promise<{ status: number; data: T }> {
-  const res = await fetch(url, {
-    method,
-    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-    cache: "no-store",
-    signal: AbortSignal.timeout(20_000),
-  }).catch(() => null);
-  if (!res) throw Object.assign(new GoogleError(), { message: "Sem resposta do Google Agenda (rede). Tente de novo em instantes." });
-  const data = (await res.json().catch(() => ({}))) as T & { error?: { status?: string } };
-  // 404/410: a agenda ou o evento foram apagados pela pessoa; quem chamou decide o que fazer.
-  if (!res.ok && res.status !== 404 && res.status !== 410) throw new GoogleError(data.error?.status, res.status);
-  return { status: res.status, data };
-}
-
-/** Usa a agenda "Sistema Extend" que já existe na conta da pessoa ou cria uma nova. Devolve o id. */
-export async function ensureAppCalendar(accessToken: string, knownId: string | null): Promise<string> {
-  if (knownId) {
-    const r = await calendarCall<{ id?: string }>(accessToken, "GET", `${CAL}/${encodeURIComponent(knownId)}`);
-    if (r.status < 300 && r.data.id) return r.data.id;
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, {
+      method,
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+    }).catch(() => null);
+    if (!res) throw Object.assign(new GoogleError(), { message: "Sem resposta do Google Agenda (rede). Tente de novo em instantes." });
+    if ((res.status === 429 || res.status >= 500) && attempt < 2) {
+      await new Promise((r) => setTimeout(r, 800 * 2 ** attempt));
+      continue;
+    }
+    const data = (res.status === 204 ? {} : await res.json().catch(() => ({}))) as T & { error?: { status?: string; errors?: { reason?: string }[] } };
+    // 404/410: o evento foi apagado (ou a sincronização venceu); quem chamou decide o que fazer.
+    if (!res.ok && res.status !== 404 && res.status !== 410) throw new GoogleError(data.error?.errors?.[0]?.reason ?? data.error?.status, res.status);
+    return { status: res.status, data };
   }
-  const r = await calendarCall<{ id?: string }>(accessToken, "POST", CAL, {
-    summary: APP_CALENDAR_NAME,
-    description: "Gravações, reuniões e eventos do Sistema Extend em que você participa. Mantida pelo sistema.",
-    timeZone: "America/Sao_Paulo",
-  });
-  if (!r.data.id) throw new GoogleError(undefined, r.status);
-  return r.data.id;
 }
 
-/** Evento dentro da agenda do app: criar (POST), alterar (PATCH) ou apagar (DELETE). */
-export const appCalendarEvent = (accessToken: string, calendarId: string, method: "POST" | "PATCH" | "DELETE", eventId?: string, body?: unknown) =>
-  calendarCall<{ id?: string }>(accessToken, method, `${CAL}/${encodeURIComponent(calendarId)}/events${eventId ? `/${encodeURIComponent(eventId)}` : ""}`, body);
+/** Evento da agenda principal da pessoa: criar (POST), alterar (PATCH) ou apagar (DELETE). */
+export const primaryCalendarEvent = (accessToken: string, method: "POST" | "PATCH" | "DELETE", eventId?: string, body?: unknown) =>
+  calendarCall<{ id?: string }>(accessToken, method, `${PRIMARY}${eventId ? `/${encodeURIComponent(eventId)}` : ""}`, body);
+
+/** Uma página da lista de eventos (incremental pelo syncToken; sem ele, a partir de timeMin). 410 = syncToken vencido. */
+export async function listPrimaryEvents<T>(accessToken: string, q: { syncToken?: string; timeMin?: string; pageToken?: string }) {
+  const params = new URLSearchParams({ singleEvents: "true", showDeleted: "true", maxResults: "250" });
+  if (q.syncToken) params.set("syncToken", q.syncToken);
+  else if (q.timeMin) params.set("timeMin", q.timeMin);
+  if (q.pageToken) params.set("pageToken", q.pageToken);
+  return calendarCall<{ items?: T[]; nextPageToken?: string; nextSyncToken?: string }>(accessToken, "GET", `${PRIMARY}?${params}`);
+}

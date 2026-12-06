@@ -47,7 +47,7 @@ export function PersonalConnections({
         <div className="grid gap-3 rounded-xl border bg-card p-4">
           <div className="grid gap-1">
             <h3 className="text-sm font-semibold">Google Agenda</h3>
-            <p className="text-sm text-muted-foreground">Cria na sua conta do Google uma agenda separada, chamada “Sistema Extend”, com as gravações, reuniões e eventos do sistema em que você participa. O sistema não vê as suas outras agendas.</p>
+            <p className="text-sm text-muted-foreground">Mostra os eventos do seu Google Agenda na Agenda do sistema (só você vê) e coloca na sua agenda as gravações, reuniões e eventos do sistema em que você participa.</p>
           </div>
           {calendar.conn ? (
             <ConnectionPanel conn={calendar.conn} title="a sua Google Agenda" showAccounts={false} reconnectHref="/api/integracoes/google/conectar?para=agenda" />

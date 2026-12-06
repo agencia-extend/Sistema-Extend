@@ -1,5 +1,26 @@
 # 06 — Decisões e pendências
 
+## Agenda com o Google, como no HubSystem (06/12/2026)
+Decisão do Henrique: igual ao HubSystem. A conexão "Google Agenda" (Meu perfil › Conexões) passa do escopo `calendar.app.created` (agenda separada "Sistema Extend") para `calendar.events` na **agenda principal** da pessoa.
+- **Sistema → Google:** os eventos do Extend vão para a agenda principal de cada participante conectado e de quem criou, com a marca `extendEventId` (`src/lib/integrations/calendar-sync.ts`).
+- **Google → sistema:** os eventos da pessoa entram em `google_calendar_items` e aparecem na Agenda **só para ela** (RLS: nem admin vê a agenda pessoal dos outros), em azul "Google Agenda", com "Dia todo", Meet e link que abre no Google. Somente leitura: edita-se no Google. Os eventos do próprio sistema não voltam duplicados.
+- **Quando atualiza:** ao conectar (60 dias para trás), ao abrir a Agenda (se a última vez foi há mais de 2 minutos, no máximo 4 s de espera) e a cada 15 minutos (`extend-agenda-google`, job `agenda-google`). Incremental pelo `sync_token`; token vencido recomeça do zero.
+- Conexão antiga sem `calendar.events` fica "com erro" pedindo para reconectar; a Agenda mostra o aviso com "Reconectar".
+- Política de privacidade atualizada (item 5: Google Agenda e Google Drive), versão `2026-12-06`.
+- **Google Cloud:** escopo `calendar.events` adicionado em Data Access pelo Henrique (06/12). É escopo sensível: até a verificação do Google, aparece "app não verificado" ao conectar (Avançado › Acessar).
+- Migrations `20261206000200` e `20261206000300` (a 2ª corrige a regra do id: o Postgres não aceita `{1,1024}`). Testes: `61_agenda_google.test.sql` (5), Vitest `domain/calendar-google` (5), `e2e/53-agenda-google.spec.ts`.
+- **Falta conferir com uma conta real:** conectar um Google Agenda e ver os eventos chegando.
+
+## Google Drive da agência (RF-ARQ-01/02/04, 06/12/2026)
+Decisões do Henrique (D1): Gmail comum da agência; pastas automáticas + envio pelo card.
+- Configurações › Integrações › **Google Drive da agência** (`integrations.manage`): conectar com o Gmail (escopo `drive.file`, só o que o sistema cria; sem verificação longa), cria a pasta "Sistema Extend"; "Criar pastas dos clientes ativos" (até ~50 s por clique).
+- Pasta por cliente `Sistema Extend / Cliente / Vídeos|Artes|Posts|Outros / AAAA-MM`; criada sozinha ao entrar cliente novo pelo Comercial (depois da resposta) e no primeiro envio. Ids guardados em `drive_folders` (só o servidor lê).
+- Card da demanda: **Enviar para o Drive** (aparece só com o Drive conectado; pede demanda ligada a cliente). O arquivo vai do navegador direto para o Google (sessão retomável), com progresso, cancelar e "Continuar envio" depois de queda de rede; no fim o servidor confere que o arquivo é daquela demanda e de quem enviou, libera o link para quem tiver o endereço e anexa ao card (`task_attachments.drive_file_id`). Até 5 GB; vídeo, imagem, áudio, PDF e arquivos de projeto. Remover o anexo do card não apaga o arquivo do Drive.
+- Aba **Arquivos** do cliente: "Abrir pasta no Drive", os últimos 30 arquivos enviados pelo sistema e "Criar pasta no Drive". O que for colocado direto no Drive só aparece abrindo a pasta (limite do `drive.file`).
+- Drive parado avisa quem administra as integrações (notificação "system", 1 por dia); não entra nos alertas de anúncios.
+- Migration `20261206000100`; testes `60_google_drive.test.sql` (11), Vitest `domain/drive` (7), `e2e/52-google-drive.spec.ts`.
+- **Falta:** conectar o Gmail da agência e conferir um envio real; espaço do Gmail (15 GB grátis, dividido com o e-mail) a decidir.
+
 ## Filtros da visão do setor (RF-DSH-03, 06/12/2026)
 Em Setores › (setor) › Lista: período **Personalizado** com De/Até (abre do dia 1º do mês até hoje; datas na URL; mensagem para data inválida, trocada ou acima de 1 ano, e a lista segue sem o filtro de período enquanto isso) e filtro por **Serviço**, com "Avulsas (sem serviço)". A demanda entra no período se o prazo, a criação ou a conclusão caem no intervalo (dias em São Paulo). Regra em `src/domain/tasks/period.ts` (9 testes); `e2e/51-painel-setor-filtros.spec.ts` (desktop e celular, local e produção). Hoje todas as demandas reais são avulsas (vieram do Trello); as do serviço aparecem quando as quantidades mensais forem preenchidas.
 

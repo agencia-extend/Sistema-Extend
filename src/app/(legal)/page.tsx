@@ -13,7 +13,7 @@ const FEATURES: [string, string][] = [
   ["Produção de conteúdo", "Demandas de vídeo, design e redes sociais de cada cliente, com prazos, etapas, cronograma do mês e aprovação do cliente."],
   ["Criativos para anúncios", "Pedido padronizado do tráfego para a equipe de mídias, versões, revisão interna, aprovação do cliente e biblioteca de criativos."],
   ["Tráfego pago", "Conecta às contas de anúncio da Meta e do Google Ads administradas pela agência, só para leitura, e mostra a cada cliente o investimento e os resultados."],
-  ["Agenda", "Gravações e reuniões da equipe. Quem conecta a própria Google Agenda recebe, numa agenda separada chamada “Sistema Extend”, os eventos do sistema em que participa."],
+  ["Agenda", "Gravações e reuniões da equipe. Quem conecta o próprio Google Agenda vê os seus eventos do Google na Agenda do sistema (só para si) e recebe na agenda principal os eventos do sistema em que participa."],
   ["Área do cliente", "Cada cliente acompanha o andamento do mês, aprova conteúdos e baixa relatórios e materiais."],
 ];
 

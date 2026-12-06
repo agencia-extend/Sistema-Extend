@@ -1643,6 +1643,70 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"drive_folders": {
+                  Row: {
+                    "client_id": string,"connection_id": string,"created_at": string,"folder_id": string,"organization_id": string,"path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"connection_id": string,"created_at"?: string,"folder_id": string,"organization_id": string,"path": string
+                  }
+                  Update: {
+                    "client_id"?: string,"connection_id"?: string,"created_at"?: string,"folder_id"?: string,"organization_id"?: string,"path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "drive_folders_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "drive_folders_connection_id_fkey"
+      columns: ["connection_id"]
+isOneToOne: false
+      referencedRelation: "integration_connections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "drive_folders_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"google_calendar_items": {
+                  Row: {
+                    "all_day": boolean,"connection_id": string,"ends_at": string,"google_event_id": string,"google_updated_at": string | null,"html_link": string | null,"id": string,"location": string | null,"meet_url": string | null,"organization_id": string,"profile_id": string,"starts_at": string,"synced_at": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "all_day"?: boolean,"connection_id": string,"ends_at": string,"google_event_id": string,"google_updated_at"?: string | null,"html_link"?: string | null,"id"?: string,"location"?: string | null,"meet_url"?: string | null,"organization_id": string,"profile_id": string,"starts_at": string,"synced_at"?: string,"title": string
+                  }
+                  Update: {
+                    "all_day"?: boolean,"connection_id"?: string,"ends_at"?: string,"google_event_id"?: string,"google_updated_at"?: string | null,"html_link"?: string | null,"id"?: string,"location"?: string | null,"meet_url"?: string | null,"organization_id"?: string,"profile_id"?: string,"starts_at"?: string,"synced_at"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "google_calendar_items_connection_id_fkey"
+      columns: ["connection_id"]
+isOneToOne: false
+      referencedRelation: "integration_connections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "google_calendar_items_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "google_calendar_items_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"handoff_promises": {
                   Row: {
                     "client_id": string,"created_at": string,"description": string,"done_at": string | null,"done_by": string | null,"due_at": string,"handoff_id": string | null,"id": string
@@ -1677,14 +1741,14 @@ isOneToOne: false
                   ]
                 },"integration_connections": {
                   Row: {
-                    "account_email": string | null,"account_name": string | null,"accounts_synced_at": string | null,"client_id": string | null,"connected_by": string | null,"created_at": string,"expires_at": string | null,"external_user_id": string | null,"id": string,"last_checked_at": string | null,"last_error": string | null,"method": string,"organization_id": string,"owner_kind": string,"profile_id": string | null,"provider": string,"purpose": string,"refresh_token_enc": string | null,"resource_id": string | null,"scopes": (string)[],"status": string,"token_enc": string,"updated_at": string
+                    "account_email": string | null,"account_name": string | null,"accounts_synced_at": string | null,"client_id": string | null,"connected_by": string | null,"created_at": string,"expires_at": string | null,"external_user_id": string | null,"id": string,"last_checked_at": string | null,"last_error": string | null,"last_synced_at": string | null,"method": string,"organization_id": string,"owner_kind": string,"profile_id": string | null,"provider": string,"purpose": string,"refresh_token_enc": string | null,"resource_id": string | null,"scopes": (string)[],"status": string,"sync_token": string | null,"token_enc": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_email"?: string | null,"account_name"?: string | null,"accounts_synced_at"?: string | null,"client_id"?: string | null,"connected_by"?: string | null,"created_at"?: string,"expires_at"?: string | null,"external_user_id"?: string | null,"id"?: string,"last_checked_at"?: string | null,"last_error"?: string | null,"method"?: string,"organization_id": string,"owner_kind": string,"profile_id"?: string | null,"provider": string,"purpose": string,"refresh_token_enc"?: string | null,"resource_id"?: string | null,"scopes"?: (string)[],"status"?: string,"token_enc": string,"updated_at"?: string
+                    "account_email"?: string | null,"account_name"?: string | null,"accounts_synced_at"?: string | null,"client_id"?: string | null,"connected_by"?: string | null,"created_at"?: string,"expires_at"?: string | null,"external_user_id"?: string | null,"id"?: string,"last_checked_at"?: string | null,"last_error"?: string | null,"last_synced_at"?: string | null,"method"?: string,"organization_id": string,"owner_kind": string,"profile_id"?: string | null,"provider": string,"purpose": string,"refresh_token_enc"?: string | null,"resource_id"?: string | null,"scopes"?: (string)[],"status"?: string,"sync_token"?: string | null,"token_enc": string,"updated_at"?: string
                   }
                   Update: {
-                    "account_email"?: string | null,"account_name"?: string | null,"accounts_synced_at"?: string | null,"client_id"?: string | null,"connected_by"?: string | null,"created_at"?: string,"expires_at"?: string | null,"external_user_id"?: string | null,"id"?: string,"last_checked_at"?: string | null,"last_error"?: string | null,"method"?: string,"organization_id"?: string,"owner_kind"?: string,"profile_id"?: string | null,"provider"?: string,"purpose"?: string,"refresh_token_enc"?: string | null,"resource_id"?: string | null,"scopes"?: (string)[],"status"?: string,"token_enc"?: string,"updated_at"?: string
+                    "account_email"?: string | null,"account_name"?: string | null,"accounts_synced_at"?: string | null,"client_id"?: string | null,"connected_by"?: string | null,"created_at"?: string,"expires_at"?: string | null,"external_user_id"?: string | null,"id"?: string,"last_checked_at"?: string | null,"last_error"?: string | null,"last_synced_at"?: string | null,"method"?: string,"organization_id"?: string,"owner_kind"?: string,"profile_id"?: string | null,"provider"?: string,"purpose"?: string,"refresh_token_enc"?: string | null,"resource_id"?: string | null,"scopes"?: (string)[],"status"?: string,"sync_token"?: string | null,"token_enc"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -3029,14 +3093,14 @@ isOneToOne: false
                   ]
                 },"task_attachments": {
                   Row: {
-                    "created_at": string,"id": string,"kind": string,"mime_type": string | null,"name": string,"size_bytes": number | null,"storage_path": string | null,"task_id": string,"uploaded_by": string | null,"url": string | null
+                    "created_at": string,"drive_file_id": string | null,"id": string,"kind": string,"mime_type": string | null,"name": string,"size_bytes": number | null,"storage_path": string | null,"task_id": string,"uploaded_by": string | null,"url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"kind": string,"mime_type"?: string | null,"name": string,"size_bytes"?: number | null,"storage_path"?: string | null,"task_id": string,"uploaded_by"?: string | null,"url"?: string | null
+                    "created_at"?: string,"drive_file_id"?: string | null,"id"?: string,"kind": string,"mime_type"?: string | null,"name": string,"size_bytes"?: number | null,"storage_path"?: string | null,"task_id": string,"uploaded_by"?: string | null,"url"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"kind"?: string,"mime_type"?: string | null,"name"?: string,"size_bytes"?: number | null,"storage_path"?: string | null,"task_id"?: string,"uploaded_by"?: string | null,"url"?: string | null
+                    "created_at"?: string,"drive_file_id"?: string | null,"id"?: string,"kind"?: string,"mime_type"?: string | null,"name"?: string,"size_bytes"?: number | null,"storage_path"?: string | null,"task_id"?: string,"uploaded_by"?: string | null,"url"?: string | null
                   }
                   Relationships: [
                     {
@@ -4196,6 +4260,9 @@ isOneToOne: false
 { Args: { "p_client": string }; Returns: {
               "id": string,"monthly_fee_cents": number
             }[]
+                           },
+"client_drive_folder":
+{ Args: { "p_client": string }; Returns: string
                            },
 "client_operational_summary":
 { Args: { "p_client": string }; Returns: {
