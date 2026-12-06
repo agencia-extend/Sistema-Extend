@@ -1,5 +1,8 @@
 # 06 — Decisões e pendências
 
+## Páginas e Instagram ligados aos clientes (05/12/2026)
+Pela tela Configurações › Integrações: página "Agência Extend" e @agencia_extend → **Extend (marketing próprio)**; página "Gastrô" e @gastro_praia → **Gastro**. Programar publicações nesses perfis ainda depende das permissões `pages_manage_posts`, `instagram_basic` e `instagram_content_publish` na conexão da Meta (análise do app, fase 4 do `docs/11`).
+
 ## WhatsApp ligado e grupo de relatórios (05/12/2026)
 - Túnel do WAHA ligado (`docker compose --profile tunnel up -d` em `infra/waha`); o aviso do endereço entrou na 2ª tentativa (a 1ª deu 502 com o túnel ainda propagando, e o `anuncio` repete a cada 30 s).
 - **Número conectado: o WhatsApp pessoal do Henrique, por decisão dele, para os testes.** Trocar pelo número da Extend antes do uso pela equipe (desconectar em Configurações › WhatsApp e ler o QR Code com o celular da Extend). As conversas pessoais que entraram (10 conversas, 630 mensagens em 05/12) aparecem no Atendimento para quem tem `inbox.*`: hoje só admin e Comercial.
