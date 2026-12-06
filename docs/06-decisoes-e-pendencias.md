@@ -1,5 +1,16 @@
 # 06 — Decisões e pendências
 
+## Anúncios, conteúdo e relatórios como no HubSystem (06/12/2026)
+Pedido do Henrique: anúncios, conteúdo, alertas e relatórios iguais ao HubSystem. Feito nesta rodada (cada parte com teste de ponta a ponta em desktop e celular, local e produção):
+- **Detalhe da campanha** (`/anuncios/campanhas/[id]`): status, plataforma, cliente, conta, objetivo em português, orçamentos, ajuste pelo sistema, números do período comparados, investimento no tempo, conjuntos e os anúncios de cada conjunto. O nome da campanha nas tabelas leva ao detalhe com o período.
+- **Aba UTMs:** links de todos os clientes; gerar escolhendo o cliente, com sugestão das campanhas sincronizadas (os mesmos links da aba Tráfego do cliente).
+- **Aba Contas:** conexões da agência, contas com cliente, situação, saldo, última sincronização, "Sincronizar agora" por conta; páginas e Instagram ligados.
+- **Nova campanha na Meta** (`/anuncios/campanhas/nova`, `ads.manage` + `ad_accounts_manageable`): objetivo (WhatsApp, tráfego, alcance), orçamento (mín. R$ 6/dia), público (cidades com raio, estados, idade, gênero), página do cliente sugerida, texto, título, link, botão e imagem; **Conferir com a Meta** (validate_only) antes; falha no meio apaga a campanha; entra no registro de alterações e sincroniza a conta. Testado só com a conferência (não cria nada nas contas reais).
+- **Aba Palavras-chave (Google)** (RF-ADS-08): palavras-chave e termos de pesquisa consultados na hora (não ficam no banco). Só leitura; pausar palavra e negativar termo ficam para depois, se pedido. **Falta conferir com a MCC conectada.**
+- **Conteúdo:** o card da demanda de conteúdo tem a seção **Publicação** (programações da demanda e "Programar publicação" já com legenda, formato e data).
+- **Relatórios no grupo de cada cliente** (decisão do Henrique, substitui o grupo interno único de 15/11): o relatório (texto + PDF) vai para o grupo do WhatsApp ligado ao cliente; sem grupo, não envia (a rotina pula sem erro). Aba **Anúncios › Relatórios**: grupo de cada cliente (liga/troca para quem tem `integrations.manage`), quando sai, grupo dos alertas internos e últimos envios. A chave "Relatórios" saiu de Configurações › WhatsApp. Os alertas continuam no grupo interno da equipe.
+- **Meta, análise do app:** `docs/11` atualizado com as permissões e textos atuais (gerenciar e criar campanhas, publicar no Facebook e no Instagram) e o caminho imediato pelo token do usuário do sistema para as páginas da própria Extend.
+
 ## Agenda com o Google, como no HubSystem (06/12/2026)
 Decisão do Henrique: igual ao HubSystem. A conexão "Google Agenda" (Meu perfil › Conexões) passa do escopo `calendar.app.created` (agenda separada "Sistema Extend") para `calendar.events` na **agenda principal** da pessoa.
 - **Sistema → Google:** os eventos do Extend vão para a agenda principal de cada participante conectado e de quem criou, com a marca `extendEventId` (`src/lib/integrations/calendar-sync.ts`).

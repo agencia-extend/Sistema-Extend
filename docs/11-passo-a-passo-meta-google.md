@@ -232,7 +232,42 @@ Só para os escopos marcados como sensíveis em G7.
    - Altere e depois exclua o evento no sistema e mostre que mudou no Google.
 7. Mostre **Desconectar** e a seção 5 da política de privacidade.
 
-### Meta: análise do app (acesso avançado)
+### Meta: o que mudou em 06/12/2026 (leia antes de enviar)
+O sistema agora **ajusta e cria campanhas** e vai **publicar no Facebook e no Instagram de cada cliente**. Os textos antigos abaixo ("We never create, edit or pause ads", "We do not publish") ficaram errados e a Meta recusa descrição que não bate com o app. Use esta lista e estes textos; os antigos ficam só como histórico.
+
+**Dois caminhos, nesta ordem:**
+1. **Já (sem análise): páginas da própria Extend.** Em **Configurações do negócio › Usuários do sistema › Sistema-Extend › Gerar novo token**, marque também `pages_manage_posts`, `instagram_basic` e `instagram_content_publish` (além das que já tem: `ads_read`, `ads_management`, `business_management`, `pages_show_list`, `pages_read_engagement`). Em **Atribuir ativos**, dê ao usuário do sistema as páginas e contas do Instagram (controle total). Cole o token novo em **Configurações › Integrações › Meta › Trocar pelo token do usuário do sistema**. Isso já libera programar posts nas páginas que pertencem ao BM da Extend (ex.: "Agência Extend").
+2. **Análise do app (acesso avançado): páginas dos clientes.** Páginas e contas de anúncio que pertencem ao BM do cliente (compartilhadas com a Extend como parceira) exigem acesso avançado de cada permissão. Envie a análise com a lista abaixo.
+
+**Permissões para pedir acesso avançado:** `ads_read`, `ads_management`, `business_management`, `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`, `public_profile`. Depois, quando for ligar os leads (RF-T2-01): `leads_retrieval` e `pages_manage_metadata`.
+
+**Descrição: `ads_management`**
+> Agência Extend runs paid ads for its client businesses. In Sistema Extend, a traffic manager responsible for a client can, from the campaign page: pause or activate a campaign, ad set or ad; change the daily budget; rename; duplicate a campaign as a paused copy; and create a new campaign (campaign, ad set with location/age/gender audience, creative with the client's Page and image, and ad), with a "validate with Meta" step before creating. Every change requires a reason and is recorded in the client's change log with who did it and when. Only the client's traffic team can do this, and only on that client's ad accounts.
+
+**Descrição: `pages_manage_posts`**
+> The agency's social media team prepares each client's monthly content in Sistema Extend and, after the client approves it, schedules it to the client's Facebook Page (photo, carousel, video). At the scheduled time the system publishes the post on the Page and stores the post link. Posts are only published to Pages linked to that client, by team members with the publish permission, and the team is notified when each post goes out or fails.
+
+**Descrição: `instagram_basic`**
+> We read the Instagram professional account connected to each client's Facebook Page (username, profile picture, follower count and latest media) to link it to the right client and to show the social media team what was published, next to the content schedule. We do not read direct messages or followers' data.
+
+**Descrição: `instagram_content_publish`**
+> After the client approves a post in Sistema Extend, the social media team schedules it to the client's Instagram professional account (feed photo, carousel, Reels or Stories). At the scheduled time the system creates the media container and publishes it, then stores the post link and notifies the team. Publishing only happens on Instagram accounts linked to that client.
+
+**Descrição nova: `ads_read`** (substitui a antiga)
+> Agência Extend manages paid ads for its client businesses. We use ads_read to read performance insights (spend, impressions, reach, clicks, leads, conversions and cost per result) for campaigns, ad sets and ads of the ad accounts linked to each client. We show this in the Ads module (overview, campaigns with a detail page, ad sets, ads), in alerts (low balance, disapproved ads, creative fatigue) and in the weekly report sent to each client's WhatsApp group.
+
+**Descrição nova: `pages_read_engagement`** (substitui a antiga)
+> For the client Pages linked in the system, we read Page metadata and the latest posts so the social media team sees what was published and when, next to each client's content schedule, and confirms the link of each scheduled post after publishing.
+
+**Instruções novas para os revisores (Platform settings)**
+> Sistema Extend is an invitation-only internal system of a marketing agency. Sign in at https://hub.agenciaextend.com.br/login with the test account provided. 1) "Configurações" (Settings) > "Integrações" (Integrations): Meta connection, ad accounts and the client each belongs to (business_management), Pages and Instagram linked to clients (pages_show_list, instagram_basic). 2) "Anúncios" (Ads): performance (ads_read); open a campaign to pause/activate or change budget, and "Campanhas" > "Nova campanha" to create one with "Conferir com a Meta" (ads_management). 3) "Publicações" (Publishing studio): schedule a post to a client's Page and Instagram (pages_manage_posts, instagram_content_publish). The interface is in Portuguese; the screen recordings have English captions.
+
+**Vídeos novos** (1080p, mouse visível, legendas em inglês), além dos antigos:
+- **`ads_management`:** abra uma campanha, pause e reative com motivo; mostre o registro de alterações do cliente; abra **Nova campanha**, preencha, clique em **Conferir com a Meta** e depois **Criar pausada**; mostre a campanha no Gerenciador de Anúncios.
+- **`pages_manage_posts`:** em **Publicações**, programe uma foto para a página de um cliente para daqui a 2 minutos; mostre que saiu na página e o link guardado no sistema.
+- **`instagram_basic` / `instagram_content_publish`:** mostre o Instagram ligado ao cliente em Integrações; programe um post no Instagram e mostre que saiu.
+
+### Meta: análise do app (acesso avançado) — versão de 17/11/2026 (histórico)
 1. **Pré-requisitos:**
    - empresa verificada (M3);
    - app com pelo menos uma chamada bem-sucedida de cada permissão nos últimos 30 dias (acontece sozinho com o sistema conectado na fase 2 e as telas da fase 3).
