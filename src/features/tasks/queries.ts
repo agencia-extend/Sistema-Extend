@@ -7,7 +7,7 @@ function one<T>(v: T | T[] | null | undefined): T | null {
 }
 
 export const LIST_SELECT =
-  "id, title, type, status, priority, due_at, position, client_id, sector_id, assignee_id, pending_assignee, workflow_step_id, board_id, board_column_id, blocked_by_task_id, slot_month, completed_at, created_at, repeat_unit, repeat_every, clients(name), profiles!tasks_assignee_id_fkey(full_name), workflow_steps(name, color, waits_client), task_tags(tags(id, name, color))";
+  "id, title, type, status, priority, due_at, position, client_id, sector_id, assignee_id, pending_assignee, workflow_step_id, board_id, board_column_id, blocked_by_task_id, slot_month, completed_at, created_at, repeat_unit, repeat_every, service_id, clients(name), service:service_catalog!tasks_service_id_fkey(name), profiles!tasks_assignee_id_fkey(full_name), workflow_steps(name, color, waits_client), task_tags(tags(id, name, color))";
 
 export type TaskRow = {
   id: string;
@@ -19,6 +19,9 @@ export type TaskRow = {
   position: number;
   clientId: string | null;
   clientName: string | null;
+  /** Serviço contratado que gerou a demanda (slots do mês, rotinas); null nas avulsas. */
+  serviceId: string | null;
+  serviceName: string | null;
   sectorId: string | null;
   assigneeId: string | null;
   assigneeName: string | null;
@@ -52,6 +55,8 @@ export function mapRow(t: Raw): TaskRow {
     position: t.position as number,
     clientId: (t.client_id as string) ?? null,
     clientName: one(t.clients as { name: string } | null)?.name ?? null,
+    serviceId: (t.service_id as string) ?? null,
+    serviceName: one(t.service as { name: string } | null)?.name ?? null,
     sectorId: (t.sector_id as string) ?? null,
     assigneeId: (t.assignee_id as string) ?? null,
     assigneeName: one(t.profiles as { full_name: string } | null)?.full_name ?? null,
@@ -83,6 +88,8 @@ export type TaskFilter = {
   assigneeIds?: string[];
   openOnly?: boolean;
   sinceIso?: string;
+  /** Fim exclusivo do período; com sinceIso, a demanda entra se prazo, criação ou conclusão caem no intervalo. */
+  untilIso?: string;
   limit?: number;
 };
 
@@ -97,7 +104,10 @@ export async function listTasks(f: TaskFilter = {}): Promise<TaskRow[]> {
   if (f.withoutBoard) q = q.is("board_id", null);
   if (f.assigneeIds) q = q.in("assignee_id", f.assigneeIds.length ? f.assigneeIds : ["00000000-0000-0000-0000-000000000000"]);
   if (f.openOnly) q = q.not("status", "in", "(concluido,cancelado)");
-  if (f.sinceIso) q = q.or(`due_at.gte.${f.sinceIso},created_at.gte.${f.sinceIso},completed_at.gte.${f.sinceIso}`);
+  if (f.sinceIso && f.untilIso) {
+    const r = (c: string) => `and(${c}.gte.${f.sinceIso},${c}.lt.${f.untilIso})`;
+    q = q.or([r("due_at"), r("created_at"), r("completed_at")].join(","));
+  } else if (f.sinceIso) q = q.or(`due_at.gte.${f.sinceIso},created_at.gte.${f.sinceIso},completed_at.gte.${f.sinceIso}`);
   const { data, error } = await q.order("position").limit(f.limit ?? 500);
   if (error) throw error;
   return (data as unknown as Raw[]).map(mapRow);

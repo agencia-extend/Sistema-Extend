@@ -8,7 +8,8 @@ import { listSectorBoard } from "@/features/media/queries";
 import { cn } from "@/lib/utils";
 import { SectorBoard } from "./sector-board";
 import { PageBody, PageHeader } from "@/components/app/page-header";
-import { currentMonthKey, daysAgoMs } from "@/domain/shared/dates";
+import { currentMonthKey } from "@/domain/shared/dates";
+import { parsePeriod } from "@/domain/tasks/period";
 import { dueState } from "@/domain/tasks";
 import { SectorView } from "./sector-view";
 
@@ -26,12 +27,12 @@ export default async function SetorPage({ params, searchParams }: { params: Prom
   // Setores que produzem conteúdo (Edição, Design) abrem no quadro; os demais, na lista.
   const flows = (await listWorkflows()).filter((w) => w.boardSectorId === sector.id);
   // Um link com filtro da lista (ex.: atrasadas de uma pessoa) abre a lista, mesmo sem ?visao=lista.
-  const listFilter = Boolean(sp.cliente || sp.pessoa || sp.etapa || sp.tipo || sp.situacao || sp.periodo);
+  const listFilter = Boolean(sp.cliente || sp.pessoa || sp.etapa || sp.tipo || sp.situacao || sp.periodo || sp.servico);
   const view = flows.length > 0 && sp.visao !== "lista" && !listFilter ? "quadro" : "lista";
   const cards = view === "quadro" ? await listSectorBoard(flows.map((w) => w.taskType)) : [];
 
-  const period = sp.periodo && ["hoje", "7", "30"].includes(sp.periodo) ? sp.periodo : "";
-  const all = await listTasks({ sectorId: sector.id, sinceIso: period ? new Date(daysAgoMs(period === "hoje" ? 1 : Number(period))).toISOString() : undefined, limit: 1000 });
+  const period = parsePeriod(sp);
+  const all = await listTasks({ sectorId: sector.id, sinceIso: period.sinceIso, untilIso: period.untilIso, limit: 1000 });
   const month = currentMonthKey();
   const monthTasks = all.filter((t) => (t.dueAt ?? t.createdAt).slice(0, 7) === month && t.status !== "cancelado");
   const stats = {
@@ -60,7 +61,7 @@ export default async function SetorPage({ params, searchParams }: { params: Prom
         {view === "quadro" ? (
           <SectorBoard cards={cards} flows={flows} sectorId={sector.id} sectorKey={sector.key} canMove={Boolean(user.permissions["tasks.manage"])} />
         ) : (
-        <SectorView tasks={all} stats={stats} filters={{ cliente: sp.cliente ?? "", pessoa: sp.pessoa ?? "", etapa: sp.etapa ?? "", tipo: sp.tipo ?? "", periodo: period, situacao: sp.situacao ?? "", visao: sp.visao ?? "lista" }} />
+        <SectorView tasks={all} stats={stats} filters={{ cliente: sp.cliente ?? "", pessoa: sp.pessoa ?? "", etapa: sp.etapa ?? "", tipo: sp.tipo ?? "", periodo: period.key, de: period.de, ate: period.ate, servico: sp.servico ?? "", situacao: sp.situacao ?? "", visao: sp.visao ?? "lista" }} periodError={period.error} />
         )}
       </PageBody>
     </>

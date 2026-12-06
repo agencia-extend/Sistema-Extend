@@ -4,6 +4,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { spDayKey } from "@/domain/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState } from "@/components/app/states";
 import { dueState, TASK_TYPE_LABEL } from "@/domain/tasks";
@@ -13,9 +16,11 @@ import { TaskCardView } from "@/features/tasks/components/task-bits";
 import { cn } from "@/lib/utils";
 
 const ALL = "__todos";
-type F = { cliente: string; pessoa: string; etapa: string; tipo: string; periodo: string; situacao: string; visao: string };
+type F = { cliente: string; pessoa: string; etapa: string; tipo: string; servico: string; periodo: string; de: string; ate: string; situacao: string; visao: string };
+/** Valor do filtro de serviço para as demandas avulsas (sem serviço contratado). */
+const AVULSAS = "avulsas";
 
-export function SectorView({ tasks, stats, filters: f }: { tasks: TaskRow[]; stats: { month: number; done: number; late: number; waiting: number }; filters: F }) {
+export function SectorView({ tasks, stats, filters: f, periodError }: { tasks: TaskRow[]; stats: { month: number; done: number; late: number; waiting: number }; filters: F; periodError?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
@@ -23,6 +28,17 @@ export function SectorView({ tasks, stats, filters: f }: { tasks: TaskRow[]; sta
     const n = new URLSearchParams(sp.toString());
     if (v && v !== ALL) n.set(k, v);
     else n.delete(k);
+    if (k === "periodo") {
+      // Personalizado já abre com o mês atual até hoje; os outros períodos não usam as datas.
+      if (v === "personalizado") {
+        const today = spDayKey(new Date());
+        if (!n.get("de")) n.set("de", `${today.slice(0, 8)}01`);
+        if (!n.get("ate")) n.set("ate", today);
+      } else {
+        n.delete("de");
+        n.delete("ate");
+      }
+    }
     router.replace(`${pathname}${n.size ? `?${n}` : ""}`, { scroll: false });
   };
 
@@ -33,6 +49,10 @@ export function SectorView({ tasks, stats, filters: f }: { tasks: TaskRow[]; sta
       people: u(tasks.filter((t) => t.assigneeId), (t) => t.assigneeId!).map((t) => ({ id: t.assigneeId!, name: t.assigneeName ?? "" })).sort((a, b) => a.name.localeCompare(b.name)),
       steps: u(tasks.filter((t) => t.stepName), (t) => t.stepName!).map((t) => t.stepName!),
       types: [...new Set(tasks.map((t) => t.type))],
+      services: [
+        ...u(tasks.filter((t) => t.serviceId), (t) => t.serviceId!).map((t) => ({ id: t.serviceId!, name: t.serviceName ?? "" })).sort((a, b) => a.name.localeCompare(b.name)),
+        ...(tasks.some((t) => !t.serviceId) ? [{ id: AVULSAS, name: "Avulsas (sem serviço)" }] : []),
+      ],
     };
   }, [tasks]);
 
@@ -42,6 +62,7 @@ export function SectorView({ tasks, stats, filters: f }: { tasks: TaskRow[]; sta
       (!f.pessoa || t.assigneeId === f.pessoa) &&
       (!f.etapa || t.stepName === f.etapa) &&
       (!f.tipo || t.type === f.tipo) &&
+      (!f.servico || (f.servico === AVULSAS ? !t.serviceId : t.serviceId === f.servico)) &&
       (!f.situacao || (f.situacao === "atrasadas" ? dueState(t.dueAt, t.status) === "late" : f.situacao === "abertas" ? !["concluido", "cancelado"].includes(t.status) : t.status === "concluido")),
   );
   const byPerson = new Map<string, { name: string; open: number; late: number }>();
@@ -85,9 +106,25 @@ export function SectorView({ tasks, stats, filters: f }: { tasks: TaskRow[]; sta
         {sel("etapa", "Etapa", opts.steps.map((s) => ({ id: s, name: s })))}
         {sel("tipo", "Tipo", opts.types.map((t) => ({ id: t, name: TASK_TYPE_LABEL[t] ?? t })))}
         {sel("situacao", "Situação", [{ id: "abertas", name: "Abertas" }, { id: "atrasadas", name: "Atrasadas" }, { id: "concluidas", name: "Concluídas" }])}
-        {sel("periodo", "Período", [{ id: "hoje", name: "Hoje" }, { id: "7", name: "Últimos 7 dias" }, { id: "30", name: "Últimos 30 dias" }])}
-        {(f.cliente || f.pessoa || f.etapa || f.tipo || f.situacao || f.periodo) && <Button variant="ghost" onClick={() => router.replace(sp.get("visao") ? `${pathname}?visao=${sp.get("visao")}` : pathname)}>Limpar filtros</Button>}
+        {opts.services.length > 0 && sel("servico", "Serviço", opts.services)}
+        {sel("periodo", "Período", [{ id: "hoje", name: "Hoje" }, { id: "7", name: "Últimos 7 dias" }, { id: "30", name: "Últimos 30 dias" }, { id: "personalizado", name: "Personalizado" }])}
+        {f.periodo === "personalizado" && (
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="grid gap-1">
+              <Label htmlFor="periodo-de" className="text-xs text-muted-foreground">De</Label>
+              <Input id="periodo-de" name="de" type="date" className="w-40" value={f.de} max={f.ate || undefined} onChange={(e) => set("de", e.target.value)} />
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="periodo-ate" className="text-xs text-muted-foreground">Até</Label>
+              <Input id="periodo-ate" name="ate" type="date" className="w-40" value={f.ate} min={f.de || undefined} onChange={(e) => set("ate", e.target.value)} />
+            </div>
+          </div>
+        )}
+        {(f.cliente || f.pessoa || f.etapa || f.tipo || f.servico || f.situacao || f.periodo) && <Button variant="ghost" onClick={() => router.replace(sp.get("visao") ? `${pathname}?visao=${sp.get("visao")}` : pathname)}>Limpar filtros</Button>}
       </div>
+      {periodError && (
+        <p role="alert" className="text-sm text-danger">{periodError} Enquanto isso, a lista mostra todas as datas.</p>
+      )}
 
       {byPerson.size > 0 && (
         <section aria-labelledby="pessoas" className="grid gap-2">
