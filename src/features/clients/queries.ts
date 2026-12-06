@@ -65,7 +65,16 @@ export async function listClients(): Promise<ClientCard[]> {
       )
       .is("deleted_at", null)
       .order("code"),
-    supabase.from("tasks").select("client_id, status, due_at, slot_month").not("client_id", "is", null),
+    // Só o que entra nas contas do cartão: demandas do mês (slot_month) e as atrasadas em aberto. Trazer todas as
+    // demandas (e as concluídas de meses atrás) deixava a lista lenta (revisão de 06/12/2026).
+    supabase
+      .from("tasks")
+      .select("client_id, status, due_at, slot_month")
+      .not("client_id", "is", null)
+      .is("deleted_at", null)
+      .neq("status", "cancelado")
+      .or(`slot_month.not.is.null,and(due_at.lt.${now.toISOString()},status.not.in.(concluido,aprovado))`)
+      .limit(20000),
     supabase.from("onboarding_checklist_items").select("client_id, done_at"),
     supabase.from("client_months").select("client_id, starts_on").lte("starts_on", today).gte("ends_on", today),
   ]);
