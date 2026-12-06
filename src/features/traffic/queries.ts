@@ -213,6 +213,8 @@ export async function listLibraryOptions(clientId: string): Promise<LibraryOptio
 
 export type UtmLinkRow = {
   id: string;
+  clientId: string;
+  clientName: string | null;
   label: string;
   platform: "meta" | "google" | "outro";
   baseUrl: string;
@@ -226,18 +228,21 @@ export type UtmLinkRow = {
   createdAt: string;
 };
 
-/** Links com UTM gerados para o cliente, mais recentes primeiro (a RLS deixa quem vê o tráfego dele). */
-export async function listUtmLinks(clientId: string): Promise<UtmLinkRow[]> {
+/** Links com UTM gerados para o cliente (ou de todos os clientes, sem clientId), mais recentes primeiro (a RLS deixa quem vê o tráfego). */
+export async function listUtmLinks(clientId?: string): Promise<UtmLinkRow[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("utm_links")
-    .select("id, label, platform, base_url, source, medium, campaign, term, content, url, created_at, profiles!utm_links_created_by_fkey(full_name)")
-    .eq("client_id", clientId)
+    .select("id, client_id, label, platform, base_url, source, medium, campaign, term, content, url, created_at, clients(name), profiles!utm_links_created_by_fkey(full_name)")
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(clientId ? 200 : 300);
+  if (clientId) query = query.eq("client_id", clientId);
+  const { data, error } = await query;
   if (error) throw error;
   return (data ?? []).map((r) => ({
     id: r.id,
+    clientId: r.client_id,
+    clientName: one(r.clients as { name: string } | { name: string }[] | null)?.name ?? null,
     label: r.label,
     platform: r.platform as UtmLinkRow["platform"],
     baseUrl: r.base_url,

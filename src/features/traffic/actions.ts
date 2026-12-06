@@ -184,6 +184,7 @@ export const saveUtmLink = defineAction({ schema: utmSchema, permission: "optimi
   if (error?.code === "23505") return fail("conflict", "Este link já foi gerado para o cliente. Copie da lista.");
   if (error) throw error;
   revalidatePath(page(clientId));
+  revalidatePath("/anuncios/utms");
   return ok({ url }, "Link gerado.");
 });
 
@@ -192,6 +193,7 @@ export const deleteUtmLink = defineAction({ schema: z.object({ id: z.uuid(), cli
   const { data } = await supabase.from("utm_links").delete().eq("id", id).select("id");
   if (!data?.length) return fail("forbidden", "Este link não pode ser apagado por você.");
   revalidatePath(page(clientId));
+  revalidatePath("/anuncios/utms");
   return ok(null, "Link apagado.");
 });
 

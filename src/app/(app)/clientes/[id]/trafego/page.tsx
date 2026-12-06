@@ -149,7 +149,7 @@ export default async function TrafegoPage({ params, searchParams }: { params: Pr
         action={canManage && <UtmDialog clientId={id} trigger={<Button size="sm" variant="outline"><Plus aria-hidden="true" /> Gerar link</Button>} />}
       >
         {utms.length ? (
-          <UtmList clientId={id} rows={utms} canManage={canManage} />
+          <UtmList rows={utms} canManage={canManage} />
         ) : (
           <EmptyState
             icon={Link2}

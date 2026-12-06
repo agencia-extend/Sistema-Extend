@@ -20,8 +20,14 @@ const PLATFORM_HINT: Record<UtmPlatform, string> = {
   outro: "Para links da bio, e-mail, WhatsApp ou QR Code. Ex.: origem instagram, mídia bio, campanha black_friday.",
 };
 
-/** Gerar link com UTM: escolhe onde vai ser usado (modelo da Meta, do Google ou à mão), o destino e vê o link final. */
-export function UtmDialog({ clientId, trigger, initial }: { clientId: string; trigger: ReactNode; initial?: UtmValues }) {
+/**
+ * Gerar link com UTM: escolhe onde vai ser usado (modelo da Meta, do Google ou à mão), o destino e vê o link final.
+ * Sem clientId (aba UTMs de Anúncios), escolhe o cliente; `campaigns` sugere os nomes das campanhas sincronizadas.
+ */
+export function UtmDialog({ clientId, clients, campaigns = [], trigger, initial }: {
+  clientId?: string; clients?: { id: string; name: string }[]; campaigns?: { clientId: string | null; name: string }[]; trigger: ReactNode; initial?: UtmValues;
+}) {
+  const [chosen, setChosen] = useState(clientId ?? "");
   const blank: UtmValues = { label: "", platform: "meta", baseUrl: "", ...UTM_PRESETS.meta };
   const [open, setOpen] = useState(false);
   const [v, setV] = useState<UtmValues>(initial ?? blank);
@@ -34,10 +40,17 @@ export function UtmDialog({ clientId, trigger, initial }: { clientId: string; tr
   };
   const set = (k: keyof UtmValues) => (e: React.ChangeEvent<HTMLInputElement>) => upd({ [k]: e.target.value });
   const preview = buildUtmUrl(v.baseUrl, v);
+  // Campanhas sincronizadas do cliente escolhido (nomes únicos), para preencher utm_campaign.
+  const suggestions = [...new Set(campaigns.filter((c) => !chosen || c.clientId === chosen).map((c) => c.name))].slice(0, 200);
 
   const save = () => {
     setAlert(null);
-    const parsed = utmSchema.safeParse({ clientId, ...v });
+    if (!chosen) {
+      setErrors({ clientId: "Escolha o cliente." });
+      setAlert("Revise os campos destacados.");
+      return;
+    }
+    const parsed = utmSchema.safeParse({ clientId: chosen, ...v });
     if (!parsed.success) {
       const e: Record<string, string> = {};
       for (const i of parsed.error.issues) e[i.path.join(".")] ??= i.message;
@@ -55,7 +68,7 @@ export function UtmDialog({ clientId, trigger, initial }: { clientId: string; tr
   };
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (pending) return; setOpen(o); if (o) { setV(initial ?? blank); setErrors({}); setAlert(null); } }}>
+    <Dialog open={open} onOpenChange={(o) => { if (pending) return; setOpen(o); if (o) { setV(initial ?? blank); setErrors({}); setAlert(null); setChosen(clientId ?? ""); } }}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
@@ -64,6 +77,14 @@ export function UtmDialog({ clientId, trigger, initial }: { clientId: string; tr
         </DialogHeader>
         <div className="grid gap-4">
           <FormAlert>{alert}</FormAlert>
+          {!clientId && clients && (
+            <FormField label="Cliente" required error={errors.clientId}>
+              <Select value={chosen} onValueChange={(x) => { setChosen(x); setErrors((cur) => ({ ...cur, clientId: "" })); }}>
+                <SelectTrigger className="w-full" aria-label="Cliente"><SelectValue placeholder="Escolha o cliente" /></SelectTrigger>
+                <SelectContent>{clients.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </FormField>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Nome do link" required error={errors.label}>
               <Input autoComplete="off" maxLength={120} placeholder="Ex.: Campanha clareamento…" value={v.label} onChange={set("label")} />
@@ -87,9 +108,10 @@ export function UtmDialog({ clientId, trigger, initial }: { clientId: string; tr
               <Input autoComplete="off" spellCheck={false} maxLength={200} value={v.medium} onChange={set("medium")} />
             </FormField>
             <FormField label="Campanha (utm_campaign)" required error={errors.campaign}>
-              <Input autoComplete="off" spellCheck={false} maxLength={300} value={v.campaign} onChange={set("campaign")} />
+              <Input autoComplete="off" spellCheck={false} maxLength={300} value={v.campaign} onChange={set("campaign")} list={suggestions.length ? "utm-campanhas" : undefined} />
             </FormField>
           </div>
+          {suggestions.length > 0 && <datalist id="utm-campanhas">{suggestions.map((n) => <option key={n} value={n} />)}</datalist>}
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Termo (utm_term)" optional error={errors.term}>
               <Input autoComplete="off" spellCheck={false} maxLength={300} value={v.term} onChange={set("term")} />

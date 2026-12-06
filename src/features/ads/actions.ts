@@ -13,12 +13,23 @@ import { todayKey } from "@/domain/media";
 import { sendClientReport } from "@/lib/whatsapp/reports";
 
 /**
- * Sincronizar agora: as contas ligadas de um cliente (quem cuida do tráfego dele) ou todas (quem conecta).
+ * Sincronizar agora: uma conta (aba Contas), as contas ligadas de um cliente (quem cuida do tráfego dele) ou todas (quem conecta).
  * Usa até ~50 s; o que não couber fica para a próxima sincronização automática.
  */
-export const syncAdsNow = defineAction({ schema: syncNowSchema, permission: "ads.manage" }, async ({ clientId }, { user }) => {
+export const syncAdsNow = defineAction({ schema: syncNowSchema, permission: "ads.manage" }, async ({ clientId, accountId }, { user }) => {
   let accountIds: string[] | undefined;
-  if (clientId) {
+  if (accountId) {
+    // A RLS só devolve a conta para quem a vê; ajustar exige cuidar do tráfego do cliente dela (ou conectar as contas).
+    const supabase = await createClient();
+    const { data: acc } = await supabase.from("ad_accounts").select("id, client_id, is_enabled").eq("id", accountId).maybeSingle();
+    if (!acc) return fail("not_found", "Conta não encontrada.");
+    if (!acc.is_enabled) return fail("business_rule", "Esta conta está fora do sistema. Inclua em Configurações › Integrações.");
+    if (!user.permissions["ads.connect"]) {
+      const { data: can } = await supabase.rpc("can_manage_client_ads", { p_client: acc.client_id! });
+      if (can !== true) return fail("forbidden", "Você não cuida do tráfego desta conta.");
+    }
+    accountIds = [acc.id];
+  } else if (clientId) {
     const supabase = await createClient();
     const { data: can } = await supabase.rpc("can_manage_client_ads", { p_client: clientId });
     if (can !== true) return fail("forbidden", "Você não cuida do tráfego deste cliente.");

@@ -3,7 +3,7 @@ import { parseNaming } from "@/domain/ads/naming";
 import { parseBRL } from "@/domain/shared/money";
 import { unknownVariables } from "@/domain/ads/report";
 
-export const syncNowSchema = z.object({ clientId: z.uuid("Cliente inválido.").nullable() });
+export const syncNowSchema = z.object({ clientId: z.uuid("Cliente inválido.").nullable(), accountId: z.uuid("Conta inválida.").optional() });
 
 export const reportNowSchema = z.object({ clientId: z.uuid("Cliente inválido."), period: z.enum(["hoje", "ontem", "7d", "30d", "mes", "semana"]) });
 

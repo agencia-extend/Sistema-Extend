@@ -20,8 +20,8 @@ async function copy(text: string, what: string) {
   }
 }
 
-/** Links gerados para o cliente: copiar o link (ou só os parâmetros / o modelo do Google), gerar um parecido e apagar. */
-export function UtmList({ clientId, rows, canManage }: { clientId: string; rows: UtmLinkRow[]; canManage: boolean }) {
+/** Links gerados (de um cliente ou de todos, com showClient): copiar o link (ou só os parâmetros / o modelo do Google), gerar um parecido e apagar. */
+export function UtmList({ rows, canManage, showClient = false }: { rows: UtmLinkRow[]; canManage: boolean; showClient?: boolean }) {
   return (
     <ul className="divide-y rounded-xl border bg-card">
       {rows.map((r) => {
@@ -29,7 +29,7 @@ export function UtmList({ clientId, rows, canManage }: { clientId: string; rows:
         return (
           <li key={r.id} className="grid gap-2 px-4 py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <p className="min-w-0 text-sm font-medium break-words">{r.label}</p>
+              <p className="min-w-0 text-sm font-medium break-words">{showClient && r.clientName ? <span className="text-muted-foreground">{r.clientName} · </span> : null}{r.label}</p>
               <p className="text-xs text-muted-foreground">
                 {UTM_PLATFORM_LABEL[r.platform].split(" (")[0]} · {formatDate(r.createdAt)}{r.authorName ? ` · ${r.authorName}` : ""}
               </p>
@@ -52,7 +52,7 @@ export function UtmList({ clientId, rows, canManage }: { clientId: string; rows:
               {canManage && (
                 <>
                   <UtmDialog
-                    clientId={clientId}
+                    clientId={r.clientId}
                     initial={{ label: r.label, platform: r.platform, baseUrl: r.baseUrl, ...params }}
                     trigger={<Button size="sm" variant="ghost" aria-label={`Gerar um link parecido com: ${r.label}`}><CopyPlus aria-hidden="true" /> Gerar parecido</Button>}
                   />
@@ -61,7 +61,7 @@ export function UtmList({ clientId, rows, canManage }: { clientId: string; rows:
                     title="Apagar este link?"
                     description="Ele sai da lista. Anúncios e posts que já usam o link continuam funcionando."
                     confirmLabel="Apagar"
-                    onConfirm={async () => handleResult(await deleteUtmLink({ id: r.id, clientId }))}
+                    onConfirm={async () => handleResult(await deleteUtmLink({ id: r.id, clientId: r.clientId }))}
                   />
                 </>
               )}
