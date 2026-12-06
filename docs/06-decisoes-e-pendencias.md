@@ -157,7 +157,7 @@ Tomadas pelo desenvolvedor ao seguir `docs/09` sem resposta às três perguntas 
     - aparelhos sem uso: 1 ano;
     - auditoria e pedidos respondidos: 5 anos.
   - **Pendente com a Extend:**
-    - preencher razão social, CNPJ, endereço e encarregado (DPO) em Configurações → Privacidade;
+    - ~~preencher razão social, CNPJ, endereço e encarregado (DPO) em Configurações → Privacidade~~ (feito em 06/12/2026, conferido no cadastro público do CNPJ: EXTEND - AGENCIA DE MARKETING LTDA, 35.557.969/0001-42, Rua João Bortoluzzi, 375, Bortoluzzi, Nova Veneza/SC, CEP 88865-000; encarregados Jorge e Fernando, sócios; e-mail hub.extend@agenciaextend.com.br);
     - revisar o texto com o advogado da agência;
     - avaliar mover o projeto de produção do Supabase para São Paulo (sa-east-1), o que tira a transferência internacional;
     - apagar ou anonimizar, após 5 anos, o histórico de quem saiu (a política promete isso).
