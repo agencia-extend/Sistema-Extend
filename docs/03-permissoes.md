@@ -49,7 +49,7 @@ Formato: `módulo.recurso.ação` com escopo `own` (meu), `clients` (clientes em
 | inbox.* | all | — | — | — | — | — | all |
 | settings.* / users.* / audit.read | all | — | — | — | — | — | — |
 
-¹ todos os clientes que contrataram o serviço do setor. ² somente contas liberadas pelo gerente de tráfego.
+¹ todos os clientes que contrataram o serviço do setor. ² contas dos clientes em que a pessoa está na equipe **mais** as contas liberadas pelo gerente de tráfego em Configurações › Acesso às contas (`ad_account_access`, regra no banco em `private.can_ad_account`). A conta liberada dá os dados da conta (campanhas, conjuntos, anúncios, números) e, com `ads.manage`, os ajustes de campanha; ficha do cliente, metas, alertas e relatórios continuam pela equipe do cliente.
 
 Regras gerais:
 - Ninguém concede permissão que não tem; só Administrador mexe em papéis.

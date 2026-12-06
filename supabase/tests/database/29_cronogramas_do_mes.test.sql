@@ -22,8 +22,9 @@ insert into public.clients (id, organization_id, name, status)
 select x.id, o.id, x.name, 'ativo' from (select id from public.organizations order by created_at limit 1) o cross join (values
   ('00000000-0000-4000-b910-000000000001'::uuid, 'CM Cliente A'), ('00000000-0000-4000-b910-000000000002'::uuid, 'CM Cliente B'),
   ('00000000-0000-4000-b910-000000000003'::uuid, 'CM Só Anúncios'), ('00000000-0000-4000-b910-000000000004'::uuid, 'CM Encerrou')) x(id, name);
-insert into public.client_services (client_id, service_id, monthly_qty, ends_on)
-select x.c, s.id, x.q, x.e from public.service_catalog s join (values
+-- Início fixo (o teste consulta novembro de 2026): com o padrão "hoje", o fim em 30/11 ficava antes do início.
+insert into public.client_services (client_id, service_id, monthly_qty, starts_on, ends_on)
+select x.c, s.id, x.q, date '2026-10-01', x.e from public.service_catalog s join (values
   ('00000000-0000-4000-b910-000000000001'::uuid, 'gerenciamento', 4, null::date),
   ('00000000-0000-4000-b910-000000000002'::uuid, 'gerenciamento', 2, null),
   ('00000000-0000-4000-b910-000000000003'::uuid, 'meta_ads', 0, null),

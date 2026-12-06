@@ -1,5 +1,11 @@
 # 06 — Decisões e pendências
 
+## Liberação de contas por gestor (RF-PER-06, 05/12/2026)
+Configurações › **Acesso às contas** (permissão `ads.access.manage`: admin e gerente de tráfego). Lista os gestores (equipe ativa que lê anúncios só por cliente e tem `ads.manage`), com quantos clientes acompanham e as contas liberadas; "Liberar contas" abre a escolha com busca, agrupada por cliente.
+- **Decisão:** a liberação soma ao acesso pela equipe do cliente (RF-ADS-09: "contas liberadas/dos clientes atribuídos"); ninguém perde o que já via. Vale para os dados da conta e para ajustar campanhas; metas, alertas, relatórios e a ficha seguem pelo cliente.
+- Banco: `ad_account_access`, `private.can_ad_account`, `ad_access_people()`, `set_ad_account_access()` (migrations `20261205000100` e `20261205000200`, que corrige o motivo padrão do registro de ajustes). Auditoria em cada liberação/retirada; a pessoa recebe aviso (tipo `ads_access`, no sistema e push).
+- Testes: `59_liberar_contas.test.sql` (12), Vitest do schema (3), `e2e/50-liberar-contas.spec.ts` (desktop e celular). O teste `29_cronogramas_do_mes` tinha data fixa que venceu em 01/12 e foi corrigido. Banco: 798/798.
+
 ## Revisão de convites e operação (30/11/2026)
 
 Diagnóstico atualizado em [19-revisao-convites-2026-11-30.md](19-revisao-convites-2026-11-30.md): o Titan bloqueia os convites por SPF inválido no DNS da HostGator. Correção do DNS adiada a pedido do usuário; envio real ainda pendente. Modelos de e-mail personalizados com a identidade da Extend aplicados, mensagens de falha melhoradas e cadastro público fechado no Supabase. Revisão com 258 testes unitários, build e publicação em produção concluídos.

@@ -5,7 +5,45 @@ export type Database = {
   
   "public": {
           Tables: {
-            "ad_accounts": {
+            "ad_account_access": {
+                  Row: {
+                    "ad_account_id": string,"created_at": string,"granted_by": string | null,"organization_id": string,"profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ad_account_id": string,"created_at"?: string,"granted_by"?: string | null,"organization_id": string,"profile_id": string
+                  }
+                  Update: {
+                    "ad_account_id"?: string,"created_at"?: string,"granted_by"?: string | null,"organization_id"?: string,"profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ad_account_access_ad_account_id_fkey"
+      columns: ["ad_account_id"]
+isOneToOne: false
+      referencedRelation: "ad_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ad_account_access_granted_by_fkey"
+      columns: ["granted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ad_account_access_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ad_account_access_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ad_accounts": {
                   Row: {
                     "account_status_code": number | null,"amount_spent_cents": number | null,"balance_cents": number | null,"client_id": string | null,"connection_id": string | null,"created_at": string,"currency": string | null,"disable_reason": number | null,"external_id": string,"funding_display": string | null,"funds_cents": number | null,"id": string,"is_enabled": boolean,"is_prepay": boolean | null,"last_seen_at": string,"login_customer_id": string | null,"manager_id": string | null,"name": string,"organization_id": string,"provider": string,"spend_cap_cents": number | null,"status_label": string | null,"sync_error": string | null,"synced_at": string | null,"timezone": string | null,"updated_at": string
                   }
@@ -4079,6 +4117,11 @@ isOneToOne: false
 "ack_ad_alert":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"ad_access_people":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "clients": number,"email": string,"full_name": string,"granted": (string)[],"id": string,"roles": string
+            }[]
+                           },
 "ad_accounts_manageable":
 { Args: { "p_ids": (string)[] }; Returns: string[]
                            },
@@ -4453,6 +4496,9 @@ isOneToOne: false
                            },
 "send_test_notification":
 { Args: { "p_user": string }; Returns: undefined
+                           },
+"set_ad_account_access":
+{ Args: { "p_accounts": (string)[],"p_profile": string }; Returns: number
                            },
 "set_ad_frequency":
 { Args: { "p_account": string,"p_rows": Json }; Returns: undefined
