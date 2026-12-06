@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
       p_extra: link.createdBy as string,
       p_title: `${link.clientName} conectou o Facebook`,
       p_body: `O cliente autorizou pelo link: ${found}. Escolha quais contas entram no sistema.`,
-      p_href: `/clientes/${link.clientId}/trafego#facebook`,
+      p_href: `/clientes/${link.clientId}/trafego#conexoes`,
       p_dedupe: `facebook-cliente:${link.id}`,
     });
     return c.back("conectado=1");

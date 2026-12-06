@@ -18,8 +18,8 @@ import { RejectionDialog } from "@/features/traffic/components/rejection-dialog"
 import { RejectionList } from "@/features/traffic/components/rejection-list";
 import { UtmDialog } from "@/features/traffic/components/utm-dialog";
 import { UtmList } from "@/features/traffic/components/utm-list";
-import { getClientFacebook } from "@/features/integrations/queries";
-import { ClientFacebook } from "@/features/integrations/components/client-facebook";
+import { getClientConnections } from "@/features/integrations/queries";
+import { ClientConnection } from "@/features/integrations/components/client-connection";
 import { listPlanClients, listPlans } from "@/features/ads/plan-queries";
 import { PlanDialog } from "@/features/ads/components/plans/plan-dialog";
 import { PlanList } from "@/features/ads/components/plans/plan-list";
@@ -30,7 +30,7 @@ import { ReviewLinkDialog } from "@/features/ads/components/leads/review-link-di
 
 export const metadata: Metadata = { title: "Tráfego do cliente" };
 
-/** Aba Tráfego: Facebook do cliente (contas fora do BM), qualidade dos leads (RF-T2-01), checklists (RF-OTI-01/02), verbas aprovadas pelo cliente (RF-T2-03), registro de alterações (RF-OTI-03) e reprovações da Meta (RF-T2-02) e links com UTM (RF-ADS-11). */
+/** Aba Tráfego: conexões do cliente (Facebook/Instagram e Google Ads da estrutura dele), qualidade dos leads (RF-T2-01), checklists (RF-OTI-01/02), verbas aprovadas pelo cliente (RF-T2-03), registro de alterações (RF-OTI-03) e reprovações da Meta (RF-T2-02) e links com UTM (RF-ADS-11). */
 export default async function TrafegoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ leads?: string }> }) {
   const user = await requirePermission(["ads.read", "optimization.manage"]);
   const { id } = await params;
@@ -48,7 +48,7 @@ export default async function TrafegoPage({ params, searchParams }: { params: Pr
     listRejections(id),
     canManage ? listLibraryOptions(id) : Promise.resolve([]),
     listUtmLinks(id),
-    seesAds ? getClientFacebook(id) : Promise.resolve(null),
+    seesAds ? getClientConnections(id) : Promise.resolve(null),
     listPlans({ clientId: id }, today),
     canManage ? listPlanClients() : Promise.resolve([]),
   ]);
@@ -59,8 +59,17 @@ export default async function TrafegoPage({ params, searchParams }: { params: Pr
   return (
     <div className="grid max-w-5xl gap-10">
       {facebook && (
-        <Section id="facebook" title="Facebook do cliente">
-          <ClientFacebook clientId={id} clientName={client.name} data={facebook} canManage={Boolean(user.permissions["ads.manage"])} />
+        <Section id="conexoes" title="Conexões do cliente">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section aria-labelledby="conexao-meta" className="grid content-start gap-2">
+              <h3 id="conexao-meta" className="text-sm font-semibold">Facebook e Instagram</h3>
+              <ClientConnection clientId={id} clientName={client.name} data={facebook.meta} canManage={Boolean(user.permissions["ads.manage"])} />
+            </section>
+            <section aria-labelledby="conexao-google" className="grid content-start gap-2">
+              <h3 id="conexao-google" className="text-sm font-semibold">Google Ads</h3>
+              <ClientConnection clientId={id} clientName={client.name} data={facebook.google} canManage={Boolean(user.permissions["ads.manage"])} />
+            </section>
+          </div>
         </Section>
       )}
 

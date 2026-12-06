@@ -20,6 +20,7 @@ export const TARGETS: Record<string, Target> = {
   "meta:pessoal": { provider: "meta", owner: "user", purpose: "ads" },
   "meta:cliente": { provider: "meta", owner: "client", purpose: "ads" },
   "google:agencia": { provider: "google", owner: "agency", purpose: "ads" },
+  "google:cliente": { provider: "google", owner: "client", purpose: "ads" },
   "google:agenda": { provider: "google", owner: "user", purpose: "calendar" },
   "google:drive": { provider: "google", owner: "agency", purpose: "drive" },
 };
@@ -40,7 +41,7 @@ export function permissionFor(t: Target): PermissionKey {
 }
 
 export const backTo = (t: Target) =>
-  t.owner === "agency" ? "/configuracoes/integracoes" : t.owner === "client" ? `/clientes/${t.clientId}/trafego#facebook` : "/configuracoes/perfil";
+  t.owner === "agency" ? "/configuracoes/integracoes" : t.owner === "client" ? `/clientes/${t.clientId}/trafego#conexoes` : "/configuracoes/perfil";
 
 const withQuery = (path: string, q: string) => {
   const [base, hash] = path.split("#");
@@ -73,10 +74,10 @@ export async function startOAuth(request: NextRequest, key: string, authUrl: (st
   return setCookie(NextResponse.redirect(authUrl(state, t)), request, `${state}.${key}`);
 }
 
-/** Início pelo link do cliente (sem sessão): o código do link vai no cookie junto com o state. */
-export function startLinkOAuth(request: NextRequest, linkToken: string, authUrl: (state: string) => string) {
+/** Início pelo link do cliente (sem sessão): o código do link vai no cookie junto com o state e a plataforma. */
+export function startLinkOAuth(request: NextRequest, linkToken: string, authUrl: (state: string) => string, provider: Provider = "meta") {
   const state = randomBytes(24).toString("base64url");
-  return setCookie(NextResponse.redirect(authUrl(state)), request, `${state}.meta:link:${linkToken}`);
+  return setCookie(NextResponse.redirect(authUrl(state)), request, `${state}.${provider}:link:${linkToken}`);
 }
 
 type Ok = { code: string; back: (q: string) => NextResponse };
@@ -99,8 +100,8 @@ export async function checkCallback(request: NextRequest, provider: Provider): P
   const code = params.get("code") ?? "";
 
   // Link do cliente: volta para a página pública do link, sem pedir login no sistema.
-  if (provider === "meta" && key.startsWith("meta:link:")) {
-    const linkToken = key.slice("meta:link:".length);
+  if (key.startsWith(`${provider}:link:`)) {
+    const linkToken = key.slice(`${provider}:link:`.length);
     const back = (q: string) => {
       const res = NextResponse.redirect(new URL(`/conectar/${LINK_TOKEN.test(linkToken) ? linkToken : ""}?${q}`, request.url));
       res.cookies.delete({ name: COOKIE, path: PATH });

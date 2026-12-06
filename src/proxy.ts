@@ -18,6 +18,8 @@ const PUBLIC_PATHS = [
   "/conectar",
   "/api/integracoes/meta/link",
   "/api/integracoes/meta/retorno",
+  "/api/integracoes/google/link",
+  "/api/integracoes/google/retorno",
   "/api/whatsapp/webhook",
   "/api/whatsapp/servidor", // o túnel do WAHA anuncia o endereço (assinado com a chave do servidor)
 ];

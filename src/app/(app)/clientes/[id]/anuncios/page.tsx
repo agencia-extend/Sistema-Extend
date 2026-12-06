@@ -55,7 +55,7 @@ export default async function AnunciosPage({ params, searchParams }: { params: P
         icon={Megaphone}
         title="Nenhuma conta de anúncio ligada a este cliente"
         description="Ligue a conta do cliente em Configurações › Integrações ou conecte o Facebook dele na aba Tráfego. Os números chegam na sincronização seguinte."
-        action={<Link href={`/clientes/${id}/trafego#facebook`} className={buttonVariants({ variant: "outline" })}>Abrir a aba Tráfego</Link>}
+        action={<Link href={`/clientes/${id}/trafego#conexoes`} className={buttonVariants({ variant: "outline" })}>Abrir a aba Tráfego</Link>}
       />
     );
 

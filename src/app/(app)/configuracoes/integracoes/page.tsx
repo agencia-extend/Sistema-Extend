@@ -173,7 +173,7 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
                 return (
                   <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                     <span className="grid min-w-0">
-                      <Link href={`/clientes/${c.clientId}/trafego#facebook`} className="font-medium break-words hover:underline">{c.clientName}</Link>
+                      <Link href={`/clientes/${c.clientId}/trafego#conexoes`} className="font-medium break-words hover:underline">{c.clientName}</Link>
                       <span className="text-xs text-muted-foreground">Facebook de {c.accountName ?? "—"}{c.expiresAt ? ` · vale até ${formatDateTime(c.expiresAt)}` : ""}</span>
                     </span>
                     <span className={bad ? "font-medium text-danger" : label.startsWith("Vence") ? "font-medium text-warning" : "font-medium text-success"}>{label}</span>

@@ -13,7 +13,7 @@ import type { CurrentUser } from "@/lib/auth/dal";
 import { randomBytes } from "node:crypto";
 import { hashLinkToken } from "@/lib/integrations/client-links";
 import { publicEnv } from "@/lib/env";
-import { adAccountSchema, clientAccountSchema, clientIdSchema, connectionIdSchema, linkIdSchema, systemTokenSchema } from "./schemas";
+import { adAccountSchema, clientAccountSchema, clientLinkSchema, connectionIdSchema, linkIdSchema, systemTokenSchema } from "./schemas";
 
 const PAGE = "/configuracoes/integracoes";
 const PROFILE = "/configuracoes/perfil";
@@ -120,12 +120,12 @@ export const saveAdAccount = defineAction({ schema: adAccountSchema, permission:
   return ok(null, enabled ? "Conta incluída." : clientId ? "Cliente salvo." : "Conta retirada.");
 });
 
-/** Link para o cliente autorizar o Facebook dele (vale 7 dias; gerar outro cancela o anterior). */
-export const createClientConnectLink = defineAction({ schema: clientIdSchema, permission: "ads.manage" }, async ({ clientId }) => {
-  if (!configured("meta")) return fail("business_rule", "O app da Meta ainda não está configurado no servidor.");
+/** Link para o cliente autorizar o Facebook ou o Google dele (vale 7 dias; gerar outro cancela o anterior da mesma plataforma). */
+export const createClientConnectLink = defineAction({ schema: clientLinkSchema, permission: "ads.manage" }, async ({ clientId, provider }) => {
+  if (!configured(provider)) return fail("business_rule", provider === "meta" ? "O app da Meta ainda não está configurado no servidor." : "O Google ainda não está configurado no servidor.");
   const token = randomBytes(32).toString("base64url");
   const supabase = await createClient();
-  must(await supabase.rpc("create_client_connect_link", { p_client: clientId, p_token_hash: hashLinkToken(token), p_days: 7 }));
+  must(await supabase.rpc("create_client_connect_link", { p_client: clientId, p_token_hash: hashLinkToken(token), p_days: 7, p_provider: provider }));
   revalidatePath(clientPage(clientId));
   return ok({ url: `${publicEnv.NEXT_PUBLIC_SITE_URL}/conectar/${token}` }, "Link gerado. Copie e envie ao cliente.");
 });

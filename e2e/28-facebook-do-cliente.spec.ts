@@ -59,6 +59,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (!configured) return;
   if (clientId) {
+    await admin.from("client_connect_links").delete().eq("client_id", clientId);
     await admin.from("ad_accounts").delete().eq("client_id", clientId);
     await admin.from("integration_connections").delete().eq("client_id", clientId);
     await admin.from("clients").delete().eq("id", clientId);
@@ -69,7 +70,7 @@ test.afterAll(async () => {
 test("1. gestor gera o link e o cliente abre sem login e segue para o Facebook", async ({ page, browser }) => {
   await login(page, "Gil");
   await page.goto(`/clientes/${clientId}/trafego`);
-  const section = page.getByRole("region", { name: "Facebook do cliente" });
+  const section = page.getByRole("region", { name: "Facebook e Instagram" });
   await expect(section.getByText(/só conecta quem estiver cadastrado no app/)).toBeVisible();
   await section.getByRole("button", { name: "Gerar link para o cliente" }).click();
   await expect(page.getByText("Link gerado. Copie e envie ao cliente.")).toBeVisible();
@@ -82,7 +83,7 @@ test("1. gestor gera o link e o cliente abre sem login e segue para o Facebook",
   const ctx = await browser.newContext({ baseURL: base });
   const visitor = await ctx.newPage();
   await visitor.goto(new URL(firstLink).pathname);
-  await expect(visitor.getByRole("heading", { name: "Conectar o seu Facebook à Agência Extend" })).toBeVisible();
+  await expect(visitor.getByRole("heading", { name: "Conectar o seu Facebook e Instagram à Agência Extend" })).toBeVisible();
   await expect(visitor.getByText(clientName)).toBeVisible();
   const href = await visitor.getByRole("link", { name: "Continuar com o Facebook" }).getAttribute("href");
   const res = await visitor.request.get(href!, { maxRedirects: 0 });
@@ -98,7 +99,7 @@ test("1. gestor gera o link e o cliente abre sem login e segue para o Facebook",
 test("2. gerar outro link cancela o anterior; link inválido", async ({ page, browser }) => {
   await login(page, "Gil");
   await page.goto(`/clientes/${clientId}/trafego`);
-  const section = page.getByRole("region", { name: "Facebook do cliente" });
+  const section = page.getByRole("region", { name: "Facebook e Instagram" });
   await expect(section.getByText(/aguardando o cliente/)).toBeVisible();
   await section.getByRole("button", { name: "Gerar outro" }).click();
   await expect(page.getByText("Link gerado. Copie e envie ao cliente.")).toBeVisible();
@@ -124,9 +125,9 @@ test("3. com o Facebook conectado, o gestor escolhe as contas e desconecta", asy
 
   await login(page, "Gil");
   await page.goto(`/clientes/${clientId}/trafego`);
-  const section = page.getByRole("region", { name: "Facebook do cliente" });
+  const section = page.getByRole("region", { name: "Facebook e Instagram" });
   await expect(section.getByText("Dona da Clínica")).toBeVisible();
-  await expect(section.getByText(/pelo Facebook do cliente/)).toBeVisible();
+  await expect(section.getByText(/pela conexão do cliente/)).toBeVisible();
   await section.getByRole("switch", { name: `Incluir a conta ${accName} no sistema` }).click();
   await expect(page.getByText("Conta incluída no sistema.")).toBeVisible();
   await expect.poll(async () => (await admin.from("ad_accounts").select("is_enabled").eq("name", accName).single()).data?.is_enabled).toBe(true);
@@ -142,5 +143,51 @@ test("3. com o Facebook conectado, o gestor escolhe as contas e desconecta", asy
 test("4. gestor de fora do cliente não conecta o Facebook dele", async ({ page }) => {
   await login(page, "Ivo");
   await page.goto(`/api/integracoes/meta/conectar?para=cliente&cliente=${clientId}`);
+  await expect(page).toHaveURL(/sem-acesso/);
+});
+
+test("5. Google Ads do cliente: link próprio, página pública do Google e o link do Facebook continua valendo", async ({ page, browser }) => {
+  test.skip(!process.env.GOOGLE_CLIENT_ID, "Defina o app do Google.");
+  await admin.from("client_connect_links").delete().eq("client_id", clientId);
+  await login(page, "Gil");
+  await page.goto(`/clientes/${clientId}/trafego`);
+  const fb = page.getByRole("region", { name: "Facebook e Instagram" });
+  await fb.getByRole("button", { name: "Gerar link para o cliente" }).click();
+  await expect(page.getByText("Link gerado. Copie e envie ao cliente.")).toBeVisible();
+  const google = page.getByRole("region", { name: "Google Ads" });
+  await expect(google.getByText(/app não verificado/)).toBeVisible();
+  await google.getByRole("button", { name: "Gerar link para o cliente" }).click();
+  await expect(google.locator("output")).toBeVisible();
+  const gLink = (await google.locator("output").textContent())!.trim();
+  expect(gLink).toMatch(/\/conectar\/[A-Za-z0-9_-]{40,60}$/);
+  await expect(google.getByRole("link", { name: "Enviar no WhatsApp" })).toHaveAttribute("href", /Google/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+
+  // Um link aberto por plataforma: o do Google não cancelou o do Facebook.
+  const { data: open } = await admin.from("client_connect_links").select("provider").eq("client_id", clientId).is("revoked_at", null);
+  expect(open!.map((l) => l.provider).sort()).toEqual(["google", "meta"]);
+
+  const ctx = await browser.newContext({ baseURL: base });
+  const visitor = await ctx.newPage();
+  await visitor.goto(new URL(gLink).pathname);
+  await expect(visitor.getByRole("heading", { name: "Conectar o seu Google Ads à Agência Extend" })).toBeVisible();
+  await expect(visitor.getByText(clientName)).toBeVisible();
+  const href = await visitor.getByRole("link", { name: "Continuar com o Google" }).getAttribute("href");
+  const res = await visitor.request.get(href!, { maxRedirects: 0 });
+  expect(res.status()).toBe(307);
+  const to = new URL(res.headers()["location"]);
+  expect(to.hostname).toBe("accounts.google.com");
+  expect(to.searchParams.get("redirect_uri")).toMatch(/\/api\/integracoes\/google\/retorno$/);
+  expect(to.searchParams.get("scope")).toContain("auth/adwords");
+  expect(to.searchParams.get("state")).toBeTruthy();
+  // O link do Google não abre o fluxo da Meta (e vice-versa).
+  const wrong = await visitor.request.get(`/api/integracoes/meta/link?t=${new URL(gLink).pathname.split("/").pop()}`, { maxRedirects: 0 });
+  expect(new URL(wrong.headers()["location"] ?? base, base).hostname).not.toBe("www.facebook.com");
+  await ctx.close();
+});
+
+test("6. gestor de fora do cliente não conecta o Google dele", async ({ page }) => {
+  await login(page, "Ivo");
+  await page.goto(`/api/integracoes/google/conectar?para=cliente&cliente=${clientId}`);
   await expect(page).toHaveURL(/sem-acesso/);
 });

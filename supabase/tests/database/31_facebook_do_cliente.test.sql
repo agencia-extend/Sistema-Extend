@@ -34,7 +34,7 @@ select throws_ok($$insert into public.integration_connections (organization_id, 
 select throws_ok($$insert into public.integration_connections (organization_id, provider, purpose, owner_kind, token_enc)
   select id, 'meta', 'ads', 'client', 'x' from public.organizations limit 1$$, '23514', null, 'conexão do cliente exige o cliente');
 select throws_ok($$insert into public.integration_connections (organization_id, provider, purpose, owner_kind, client_id, token_enc)
-  select organization_id, 'google', 'ads', 'client', id, 'x' from public.clients where id = '00000000-0000-4000-bb10-000000000001'$$, '23514', null, 'Facebook do cliente é só da Meta');
+  select organization_id, 'google', 'drive', 'client', id, 'x' from public.clients where id = '00000000-0000-4000-bb10-000000000001'$$, '23514', null, 'conexão do cliente é só de anúncios');
 
 create temp table t_fc (id uuid) on commit drop;
 grant all on t_fc to authenticated;

@@ -8,7 +8,7 @@ import { startLinkOAuth } from "@/lib/integrations/oauth";
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get("t") ?? "";
   const link = await getClientLink(token);
-  if (!link) return NextResponse.redirect(new URL("/conectar/invalido", request.url));
+  if (!link || link.provider !== "meta") return NextResponse.redirect(new URL("/conectar/invalido", request.url));
   if (link.state !== "aberto") return NextResponse.redirect(new URL(`/conectar/${token}`, request.url));
   if (!configured("meta")) return NextResponse.redirect(new URL(`/conectar/${token}?erro=configuracao`, request.url));
   return startLinkOAuth(request, token, metaAuthUrl);

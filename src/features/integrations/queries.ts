@@ -114,29 +114,42 @@ export async function listLinkableClients(): Promise<{ id: string; name: string 
   return data ?? [];
 }
 
-export type ClientFacebook = {
+export type ClientPlatform = "meta" | "google";
+
+export type ClientConnectionData = {
+  provider: ClientPlatform;
   configured: boolean;
+  /** Meta: app aprovado (qualquer cliente conecta). Google: sempre true (aviso de "app não verificado" até a verificação). */
   appLive: boolean;
   connection: ConnectionView | null;
   link: { id: string; expiresAt: string; createdAt: string } | null;
   accounts: { id: string; name: string; externalId: string; statusLabel: string | null; isEnabled: boolean; viaThis: boolean }[];
 };
 
-/** Facebook do cliente na aba Tráfego: a conexão, o link aberto e as contas de anúncio do cliente. */
-export async function getClientFacebook(clientId: string): Promise<ClientFacebook> {
+/**
+ * Conexões da estrutura do cliente na aba Tráfego (decisão de 06/12/2026: cada cliente tem o próprio BM, Facebook,
+ * Instagram e Google Ads): para cada plataforma, a conexão, o link aberto e as contas de anúncio do cliente.
+ */
+export async function getClientConnections(clientId: string): Promise<Record<ClientPlatform, ClientConnectionData>> {
   const supabase = await createClient();
   const [conns, { data: links }, { data: accounts }] = await Promise.all([
     listConnections(),
-    supabase.from("client_connect_links").select("id, expires_at, created_at").eq("client_id", clientId).is("revoked_at", null).is("used_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1),
-    supabase.from("ad_accounts").select("id, name, external_id, status_label, is_enabled, connection_id").eq("client_id", clientId).eq("provider", "meta").order("name"),
+    supabase.from("client_connect_links").select("id, provider, expires_at, created_at").eq("client_id", clientId).is("revoked_at", null).is("used_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }),
+    supabase.from("ad_accounts").select("id, name, external_id, status_label, is_enabled, connection_id, provider").eq("client_id", clientId).order("name"),
   ]);
-  const connection = conns.find((c) => c.owner === "client" && c.clientId === clientId) ?? null;
-  const l = links?.[0];
-  return {
-    configured: missing("meta").length === 0,
-    appLive: env("META_APP_LIVE") === "1",
-    connection,
-    link: l ? { id: l.id, expiresAt: l.expires_at, createdAt: l.created_at } : null,
-    accounts: (accounts ?? []).map((a) => ({ id: a.id, name: a.name, externalId: a.external_id, statusLabel: a.status_label, isEnabled: a.is_enabled, viaThis: Boolean(connection && a.connection_id === connection.id) })),
+  const build = (provider: ClientPlatform): ClientConnectionData => {
+    const connection = conns.find((c) => c.owner === "client" && c.clientId === clientId && c.provider === provider) ?? null;
+    const l = (links ?? []).find((x) => x.provider === provider);
+    return {
+      provider,
+      configured: missing(provider).length === 0,
+      appLive: provider === "google" || env("META_APP_LIVE") === "1",
+      connection,
+      link: l ? { id: l.id, expiresAt: l.expires_at, createdAt: l.created_at } : null,
+      accounts: (accounts ?? []).filter((a) => a.provider === provider).map((a) => ({
+        id: a.id, name: a.name, externalId: a.external_id, statusLabel: a.status_label, isEnabled: a.is_enabled, viaThis: Boolean(connection && a.connection_id === connection.id),
+      })),
+    };
   };
+  return { meta: build("meta"), google: build("google") };
 }

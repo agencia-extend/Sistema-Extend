@@ -20,5 +20,6 @@ export const adAccountSchema = z.object({
 });
 
 export const clientIdSchema = z.object({ clientId: uuid });
+export const clientLinkSchema = z.object({ clientId: uuid, provider: z.enum(["meta", "google"]).default("meta") });
 export const linkIdSchema = z.object({ id: uuid, clientId: uuid });
 export const clientAccountSchema = z.object({ id: uuid, clientId: uuid, enabled: z.boolean() });

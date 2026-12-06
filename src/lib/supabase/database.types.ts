@@ -4281,7 +4281,7 @@ isOneToOne: false
 { Args: { "p_days"?: number,"p_task": string,"p_token_hash": string }; Returns: string
                            },
 "create_client_connect_link":
-{ Args: { "p_client": string,"p_days"?: number,"p_token_hash": string }; Returns: string
+{ Args: { "p_client": string,"p_days"?: number,"p_provider"?: string,"p_token_hash": string }; Returns: string
                            },
 "create_creative_request":
 { Args: { "p": Json }; Returns: string

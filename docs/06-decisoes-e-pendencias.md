@@ -950,3 +950,11 @@ Conferido contra os prompts 04 a 12, as variáveis da Vercel e o estado real no 
 - Equipe: convidar as 17 pessoas do Trello (Configurações › Usuários).
 - Dados dos clientes que o Trello não tinha: contrato, mensalidade, CNPJ, contatos (dá para importar pela planilha "Controle de clientes").
 - Google Drive (D1) sem decisão; dados da empresa na Privacidade; nomenclatura com o Luiz; fluxos de etapas com a Jackeline (D3); mudança para a VPS (HostGator).
+
+## Estrutura de cada cliente (06/12/2026)
+
+Decisão do Henrique: nenhuma conta de cliente fica no BM da Extend. Cada cliente tem o próprio BM, Facebook, Instagram
+e Google Ads, e o sistema conecta a estrutura de cada um, separada, na aba Tráfego › **Conexões do cliente**
+(Facebook/Instagram e Google Ads; link para o cliente autorizar ou "Conectar agora"). Banco: conexão do Google por
+cliente e um link aberto por cliente e plataforma (migration `20261206000600`, teste `64`). Pendências do lado de
+fora: análise do app na Meta (até lá, clientes como Testadores) e app do Google Em produção. Roteiro em `docs/20`.
