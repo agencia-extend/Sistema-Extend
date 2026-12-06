@@ -1,5 +1,8 @@
 # 06 — Decisões e pendências
 
+## Filtros da visão do setor (RF-DSH-03, 06/12/2026)
+Em Setores › (setor) › Lista: período **Personalizado** com De/Até (abre do dia 1º do mês até hoje; datas na URL; mensagem para data inválida, trocada ou acima de 1 ano, e a lista segue sem o filtro de período enquanto isso) e filtro por **Serviço**, com "Avulsas (sem serviço)". A demanda entra no período se o prazo, a criação ou a conclusão caem no intervalo (dias em São Paulo). Regra em `src/domain/tasks/period.ts` (9 testes); `e2e/51-painel-setor-filtros.spec.ts` (desktop e celular, local e produção). Hoje todas as demandas reais são avulsas (vieram do Trello); as do serviço aparecem quando as quantidades mensais forem preenchidas.
+
 ## Um banco só (06/12/2026)
 Decisão do Henrique: **não criar o `extend-prod`**; desenvolvimento, testes e produção continuam no mesmo projeto Supabase (`iuqcpcrpnwwquxxbleyw`, us-east-1, plano gratuito). Consequências e cuidados:
 - Os testes de banco (`npm run db:test`) e os E2E rodam contra os dados reais: só com `begin … rollback` (banco) e contas/registros temporários com domínio `.test` apagados no fim (E2E). Migration nova é aplicada direto em produção, com o aval do Henrique.
