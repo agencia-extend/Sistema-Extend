@@ -19,6 +19,7 @@ export type StoredConnection = {
   refresh_token_enc: string | null;
   expires_at: string | null;
   status: string;
+  last_error: string | null;
   resource_id: string | null;
 };
 

@@ -5,7 +5,7 @@ import { startOAuth } from "@/lib/integrations/oauth";
 
 /**
  * /api/integracoes/meta/conectar?para=agencia|pessoal|cliente(&cliente=<id>) e
- * /api/integracoes/google/conectar?para=agencia|agenda
+ * /api/integracoes/google/conectar?para=agencia|agenda|drive
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;

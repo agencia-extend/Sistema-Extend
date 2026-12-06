@@ -10,6 +10,8 @@ import { FileLink, UploadButton } from "@/features/clients/components/files";
 import { cn } from "@/lib/utils";
 import { DeleteFileButton } from "./delete-file";
 import { MoveFile } from "./move-file";
+import { getClientDrive } from "@/features/drive/queries";
+import { ClientDriveSection } from "@/features/drive/components/client-drive-section";
 
 const CATEGORY: Record<string, string> = {
   geral: "Geral",
@@ -27,7 +29,7 @@ export default async function ArquivosPage({ params, searchParams }: { params: P
   const user = await requirePermission("clients.read");
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const folder: FileFolder = FILE_FOLDERS.includes(sp.pasta as FileFolder) ? (sp.pasta as FileFolder) : "geral";
-  const [client, all, canShare] = await Promise.all([getClient(id), listFiles(id), canManagePortal(id)]);
+  const [client, all, canShare, agencyDrive] = await Promise.all([getClient(id), listFiles(id), canManagePortal(id), getClientDrive(user.organizationId, id)]);
   const shared = SHARED_FOLDERS.includes(folder);
   const files = all.filter((f) => f.folder === folder);
   const canManage = Boolean(user.permissions["clients.manage"] || user.permissions["clients.onboarding.manage"]);
@@ -44,6 +46,7 @@ export default async function ArquivosPage({ params, searchParams }: { params: P
           </>
         )}
       </p>
+      <ClientDriveSection clientId={id} drive={agencyDrive} />
       <div className="flex flex-wrap items-end justify-between gap-3 border-b">
         <nav aria-label="Pastas" className="-mb-px flex max-w-full min-w-0 gap-1 overflow-x-auto">
           {FILE_FOLDERS.map((k) => {

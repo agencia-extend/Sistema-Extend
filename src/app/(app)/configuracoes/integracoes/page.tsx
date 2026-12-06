@@ -17,6 +17,7 @@ import { listSocialProfiles } from "@/features/social/queries";
 import { SocialProfilesTable } from "@/features/social/components/social-profiles-table";
 import { RefreshSocialButton } from "@/features/social/components/refresh-social-button";
 import { GoogleButton } from "@/features/integrations/components/google-button";
+import { CreateFolderButton } from "@/features/drive/components/create-folder-button";
 
 export const metadata: Metadata = { title: "Integrações" };
 
@@ -31,6 +32,10 @@ const ERRORS: Record<string, string> = {
 
 function Feedback({ q }: { q: Record<string, string | undefined> }) {
   if (q.erro) return <FormAlert>{q.detalhe ?? ERRORS[q.erro] ?? "Não foi possível conectar."}</FormAlert>;
+  if (q.conectado === "drive") {
+    if (q.detalhe) return <FormAlert>{`Google Drive conectado, mas a pasta "Sistema Extend" não foi criada: ${q.detalhe}`}</FormAlert>;
+    return <FormAlert tone="success">Google Drive conectado. A pasta &ldquo;Sistema Extend&rdquo; está pronta no Drive da agência; crie as pastas dos clientes abaixo.</FormAlert>;
+  }
   if (q.conectado) {
     const name = q.conectado === "meta" ? "Meta" : "Google Ads";
     if (q.detalhe) return <FormAlert>{`${name} conectado, mas a busca das contas falhou: ${q.detalhe}`}</FormAlert>;
@@ -43,12 +48,14 @@ function Feedback({ q }: { q: Record<string, string | undefined> }) {
 export const maxDuration = 60;
 
 export default async function IntegracoesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  await requirePermission("ads.connect");
+  const user = await requirePermission("ads.connect");
   const q = await searchParams;
   const setup = integrationSetup();
   const [connections, accounts, clients, profiles] = await Promise.all([listConnections(), listAdAccounts(), listLinkableClients(), listSocialProfiles()]);
   const meta = connections.find((c) => c.owner === "agency" && c.provider === "meta");
-  const google = connections.find((c) => c.owner === "agency" && c.provider === "google");
+  const google = connections.find((c) => c.owner === "agency" && c.provider === "google" && c.purpose === "ads");
+  const drive = connections.find((c) => c.owner === "agency" && c.provider === "google" && c.purpose === "drive");
+  const canDrive = Boolean(user.permissions["integrations.manage"]);
   const clientConns = connections.filter((c) => c.owner === "client").sort((a, b) => (a.clientName ?? "").localeCompare(b.clientName ?? "", "pt-BR"));
   const metaReady = setup.meta.missing.length === 0;
   const googleReady = setup.google.missing.length === 0;
@@ -123,6 +130,31 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
             ) : null}
           </div>
         </section>
+
+        {canDrive && (
+          <section aria-labelledby="drive" className="grid gap-4">
+            <div className="grid gap-1">
+              <h2 id="drive" className="text-base font-semibold">Google Drive da agência</h2>
+              <p className="text-sm text-muted-foreground">
+                Entre com o Gmail onde a Extend guarda os arquivos. O sistema cria a pasta &ldquo;Sistema Extend&rdquo; com uma pasta por cliente, e a equipe envia vídeos e artes pelo card da demanda. O sistema só mexe nas pastas e arquivos que ele mesmo cria.
+              </p>
+            </div>
+            <div className="grid gap-4 rounded-xl border bg-card p-4 sm:p-5">
+              {!googleReady ? <SetupNotice missing={setup.google.missing} redirectUri={setup.google.redirectUri} platform="no Google Cloud (Credenciais › ID do cliente OAuth › URIs de redirecionamento autorizados)" /> : null}
+              {drive ? (
+                <ConnectionPanel
+                  conn={drive}
+                  title="o Google Drive"
+                  showAccounts={false}
+                  reconnectHref={googleReady ? "/api/integracoes/google/conectar?para=drive" : undefined}
+                  extra={drive.status === "active" ? <CreateFolderButton label="Criar pastas dos clientes ativos" /> : undefined}
+                />
+              ) : googleReady ? (
+                <GoogleButton href="/api/integracoes/google/conectar?para=drive" />
+              ) : null}
+            </div>
+          </section>
+        )}
 
         <section aria-labelledby="facebook-clientes" className="grid gap-4">
           <div className="grid gap-1">

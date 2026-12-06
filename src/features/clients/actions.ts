@@ -2,6 +2,8 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { ensureNewClientFolder } from "@/lib/integrations/drive";
 import { z } from "zod";
 import { defineAction, must } from "@/lib/actions";
 import { createClient } from "@/lib/supabase/server";
@@ -37,9 +39,11 @@ const nil = (v: string | undefined | null) => (v ? v : null);
 
 // --- Fechamento comercial ------------------------------------------------------
 
-export const createHandoff = defineAction({ schema: handoffSchema, permission: "commercial.handoff.create" }, async (input) => {
+export const createHandoff = defineAction({ schema: handoffSchema, permission: "commercial.handoff.create" }, async (input, { user }) => {
   const supabase = await createClient();
   const id = must(await supabase.rpc("create_handoff", { p: input })) as string;
+  // Pasta do cliente no Drive da agência (RF-ARQ-01), depois da resposta: não atrasa nem derruba o cadastro.
+  after(() => ensureNewClientFolder(user.organizationId, id));
   revalidatePath("/clientes");
   revalidatePath("/inicio");
   if (input.lead_id) revalidatePath("/comercial", "layout");

@@ -8,13 +8,17 @@ import { Input } from "@/components/ui/input";
 import { addLink, deleteAttachment, taskFileUrl, uploadTaskFile } from "@/features/tasks/actions";
 import { handleResult } from "@/lib/action-feedback";
 import { Section } from "@/features/clients/components/section";
+import { DriveUpload } from "@/features/drive/components/drive-upload";
 
 type Att = { id: string; kind: string; name: string; storage_path: string | null; url: string | null; mime_type: string | null; uploaded_by: string | null };
 
 const isDrive = (u: string | null) => Boolean(u && /drive\.google\.com|docs\.google\.com/.test(u));
 
-/** Anexos leves (até 10 MB) e links (Drive, Canva, referências). Vídeos vão por link do Drive. */
-export function TaskAttachments({ taskId, items, userId, canManage }: { taskId: string; items: Att[]; userId: string; canManage: boolean }) {
+/**
+ * Anexos leves (até 10 MB) e links (Drive, Canva, referências). Com o Drive da agência conectado, vídeos e artes
+ * vão direto para a pasta do cliente (drive != null); sem ele, por link.
+ */
+export function TaskAttachments({ taskId, items, userId, canManage, drive }: { taskId: string; items: Att[]; userId: string; canManage: boolean; drive: { disabledReason?: string } | null }) {
   const input = useRef<HTMLInputElement>(null);
   const [link, setLink] = useState({ name: "", url: "" });
   const [showLink, setShowLink] = useState(false);
@@ -58,6 +62,7 @@ export function TaskAttachments({ taskId, items, userId, canManage }: { taskId: 
         </div>
       }
     >
+      {drive && <DriveUpload taskId={taskId} disabledReason={drive.disabledReason} />}
       {showLink && (
         <form
           className="grid gap-2 rounded-xl border bg-card p-3 sm:grid-cols-[1fr_1.5fr_auto]"
@@ -77,7 +82,7 @@ export function TaskAttachments({ taskId, items, userId, canManage }: { taskId: 
         </form>
       )}
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Sem anexos. Vídeos e arquivos grandes: envie para o Drive e anexe o link.</p>
+        <p className="text-sm text-muted-foreground">{drive ? "Sem anexos. Vídeos e artes: use “Enviar para o Drive”." : "Sem anexos. Vídeos e arquivos grandes: envie para o Drive e anexe o link."}</p>
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2">
           {items.map((a) => (

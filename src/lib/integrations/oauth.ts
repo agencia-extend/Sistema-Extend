@@ -21,6 +21,7 @@ export const TARGETS: Record<string, Target> = {
   "meta:cliente": { provider: "meta", owner: "client", purpose: "ads" },
   "google:agencia": { provider: "google", owner: "agency", purpose: "ads" },
   "google:agenda": { provider: "google", owner: "user", purpose: "calendar" },
+  "google:drive": { provider: "google", owner: "agency", purpose: "drive" },
 };
 
 /** "meta:cliente:<id do cliente>" vira o destino com o cliente; os outros são fixos. */
@@ -33,6 +34,7 @@ export function parseTarget(key: string): Target | null {
 }
 
 export function permissionFor(t: Target): PermissionKey {
+  if (t.purpose === "drive") return "integrations.manage";
   if (t.owner === "agency") return "ads.connect";
   return t.purpose === "calendar" ? "calendar.read" : "ads.manage";
 }

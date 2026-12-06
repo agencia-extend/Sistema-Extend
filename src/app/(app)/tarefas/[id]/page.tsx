@@ -14,6 +14,7 @@ import { TaskFields } from "./task-fields";
 import { TaskDescription } from "./task-description";
 import { TaskChecklist } from "./task-checklist";
 import { TaskAttachments } from "./task-attachments";
+import { driveReady } from "@/features/drive/queries";
 import { TaskComments } from "./task-comments";
 import { TaskTime } from "./task-time";
 import { TaskEvents } from "./task-events";
@@ -97,7 +98,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           )}
           <TaskDescription id={id} value={task.description} canEdit={canManage} />
           <TaskChecklist taskId={id} items={extras.checklist} canEdit={canManage} />
-          <TaskAttachments taskId={id} items={extras.attachments} userId={user.id} canManage={canManage} />
+          <TaskAttachments taskId={id} items={extras.attachments} userId={user.id} canManage={canManage}
+            drive={(await driveReady(user.organizationId)) ? { disabledReason: task.clientId ? undefined : "Ligue a demanda a um cliente para enviar ao Drive (o arquivo vai para a pasta dele)." } : null} />
           <TaskComments taskId={id} comments={extras.comments} team={teamOpts} userId={user.id} />
         </div>
         <aside className="grid min-w-0 content-start gap-6">
