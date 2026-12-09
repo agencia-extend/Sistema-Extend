@@ -75,7 +75,7 @@ export function googleErrorMessage(reason: string | undefined, status?: number):
   if (reason === "invalid_grant" || status === 401)
     return { message: "A conexão com o Google expirou ou foi revogada. Conecte de novo.", expired: true };
   if (reason === "CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION" || reason === "DEVELOPER_TOKEN_NOT_APPROVED")
-    return { message: "O projeto do Google Cloud ainda está no nível de teste da Google Ads API. Peça o acesso Explorer ou Basic no Google Ads API Center.", expired: false };
+    return { message: "O projeto do Google Cloud ainda está no nível de teste da Google Ads API. Peça o acesso Explorer ou Basic em Google Cloud › Google Ads API › Visão geral (Upgrade access level).", expired: false };
   if (reason === "USER_PERMISSION_DENIED")
     return { message: "A conta Google conectada não tem acesso a esta conta de anúncio. Conecte com o e-mail que administra a MCC.", expired: false };
   if (reason === "SERVICE_DISABLED" || status === 403)

@@ -129,10 +129,16 @@ export async function googleDiscover(accessToken: string): Promise<{ managers: G
   const ids = resourceNames.map((r) => r.split("/")[1]);
   const managers: GoogleManager[] = [];
   const accounts = new Map<string, GoogleAdAccount>();
+  // Erro que vale para todas as contas (projeto ainda no nível de teste): se nada for lido, vira o erro da busca.
+  let blocking: GoogleError | null = null;
   for (const id of ids) {
     const [row] = await search<CustomerRow>(accessToken, id, "SELECT customer.id, customer.descriptive_name, customer.currency_code, customer.status, customer.manager FROM customer LIMIT 1", null).catch(
       // Conta acessível mas desativada ou sem permissão de leitura: pula.
-      (e: GoogleError) => (e.expired ? Promise.reject(e) : ([] as CustomerRow[])),
+      (e: GoogleError) => {
+        if (e.expired) return Promise.reject(e);
+        if (e.reason === "CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION") blocking = e;
+        return [] as CustomerRow[];
+      },
     );
     const c = row?.customer;
     if (!c) continue;
@@ -160,6 +166,7 @@ export async function googleDiscover(accessToken: string): Promise<{ managers: G
       accounts.set(id, { externalId: id, name: c.descriptiveName || `Conta ${googleCustomerId(id)}`, currency: c.currencyCode ?? null, status: googleAccountStatus(c.status), managerId: null, loginCustomerId: null });
     }
   }
+  if (blocking && !managers.length && !accounts.size) throw blocking;
   return { managers, accounts: [...accounts.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")) };
 }
 
