@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseMime, checkOutgoingMedia, extensionOf, incomingPath, isOutgoingPath, mediaView, outgoingPath, safeFileName, SERVABLE_MIME } from "./media";
+import { baseMime, checkOutgoingMedia, checkStickerSource, extensionOf, incomingPath, isOutgoingPath, mediaView, outgoingPath, safeFileName, SERVABLE_MIME } from "./media";
 
 const MB = 1024 * 1024;
 const ORG = "0b9c3c2e-6f1e-4a37-9d1a-1a2b3c4d5e6f";
@@ -21,6 +21,7 @@ describe("checkOutgoingMedia", () => {
 describe("como mostrar", () => {
   it("imagem, áudio, vídeo ou arquivo", () => {
     expect(mediaView("image/jpeg")).toBe("image");
+    expect(mediaView("image/webp")).toBe("sticker");
     expect(mediaView("audio/ogg; codecs=opus")).toBe("audio");
     expect(mediaView("video/mp4")).toBe("video");
     expect(mediaView("application/pdf")).toBe("file");
@@ -48,5 +49,29 @@ describe("caminhos", () => {
   });
   it("recebido: id da mensagem sem caracteres especiais", () => {
     expect(incomingPath(ORG, "c1", "false_5511@c.us_3EB0")).toBe(`${ORG}/c1/false_5511_c_us_3EB0`);
+  });
+});
+
+describe("figurinha", () => {
+  it("aceita JPG, PNG e WebP até 5 MB e recusa o resto", () => {
+    expect(checkStickerSource({ mime: "image/png", size: 1000 })).toEqual({ ok: true });
+    expect(checkStickerSource({ mime: "image/webp", size: 1000 })).toEqual({ ok: true });
+    expect(checkStickerSource({ mime: "image/gif", size: 1000 }).ok).toBe(false);
+    expect(checkStickerSource({ mime: "image/jpeg", size: 6 * 1024 * 1024 }).ok).toBe(false);
+    expect(checkStickerSource({ mime: "image/jpeg", size: 0 }).ok).toBe(false);
+  });
+});
+
+describe("byteRange", () => {
+  it("lê os pedidos de pedaço do arquivo", async () => {
+    const { byteRange } = await import("./media");
+    expect(byteRange(null, 100)).toBeNull();
+    expect(byteRange("bytes=0-", 100)).toEqual({ start: 0, end: 99 });
+    expect(byteRange("bytes=10-19", 100)).toEqual({ start: 10, end: 19 });
+    expect(byteRange("bytes=90-500", 100)).toEqual({ start: 90, end: 99 });
+    expect(byteRange("bytes=-10", 100)).toEqual({ start: 90, end: 99 });
+    expect(byteRange("bytes=100-", 100)).toBe("invalid");
+    expect(byteRange("bytes=20-10", 100)).toBe("invalid");
+    expect(byteRange("items=0-1", 100)).toBeNull();
   });
 });

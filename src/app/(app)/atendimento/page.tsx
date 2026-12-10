@@ -5,7 +5,7 @@ import { ChevronLeft, MessageCircle, MessagesSquare, SlidersHorizontal } from "l
 import { requirePermission } from "@/lib/auth/dal";
 import { buttonVariants } from "@/components/ui/button";
 import { INBOX_TABS, contactLabel, formatPhone, inboxHref, parseInboxFilters } from "@/domain/inbox";
-import { getConversation, getInboxSettings, getWhatsappState, listAgents, listConversations, listQuickReplies, listTags } from "@/features/inbox/queries";
+import { getConversation, getInboxSettings, getWhatsappState, listAgents, listConversations, listQuickReplies, listRecentStickers, listTags } from "@/features/inbox/queries";
 import { InboxLive } from "@/features/inbox/components/inbox-live";
 import { InboxFilters } from "@/features/inbox/components/inbox-filters";
 import { ConversationList } from "@/features/inbox/components/conversation-list";
@@ -43,7 +43,7 @@ export default async function AtendimentoPage({ searchParams }: { searchParams: 
   const selectedId = typeof sp.conversa === "string" && /^[0-9a-f-]{36}$/i.test(sp.conversa) ? sp.conversa : null;
   const supabase = await createClient();
   const settings = await getInboxSettings();
-  const [list, wa, agents, tags, replies, selected, compiled] = await Promise.all([
+  const [list, wa, agents, tags, replies, selected, compiled, stickers] = await Promise.all([
     listConversations(filters, user.id, settings.radarMinutes, canManage),
     getWhatsappState(),
     listAgents(),
@@ -51,6 +51,7 @@ export default async function AtendimentoPage({ searchParams }: { searchParams: 
     canReply ? listQuickReplies() : Promise.resolve([]),
     selectedId ? getConversation(selectedId, Boolean(user.permissions["crm.leads.read"])) : Promise.resolve(null),
     canConnect ? supabase.from("wa_imports").select("id", { count: "exact", head: true }).then((r) => (r.count ?? 0) > 0) : Promise.resolve(true),
+    canReply && selectedId ? listRecentStickers() : Promise.resolve([]),
   ]);
   // Fotos e nomes de grupo: buscados depois que a tela abriu, sem atrasar.
   const visible = [...list.rows.map((r) => r.id), ...(selected ? [selected.conversation.id] : [])];
@@ -73,7 +74,7 @@ export default async function AtendimentoPage({ searchParams }: { searchParams: 
   return (
     <>
       <InboxLive />
-      <div className={cn("md:grid md:h-[calc(100dvh-4rem)] md:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)] md:overflow-hidden", selected && "xl:grid-cols-[23rem_minmax(0,1fr)_19rem]")}>
+      <div className={cn("md:grid md:h-[calc(100dvh-4rem)] md:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)] md:overflow-hidden", selected && "min-[1440px]:grid-cols-[23rem_minmax(0,1fr)_19rem]")}>
         <aside aria-label="Lista de conversas" className={cn("flex min-h-0 flex-col border-r bg-card", selected && "max-md:hidden")}>
           <div className="grid gap-3 border-b p-3">
             <div className="flex items-center gap-2">
@@ -96,13 +97,13 @@ export default async function AtendimentoPage({ searchParams }: { searchParams: 
             {canConnect && wa?.connected && <CompileBanner show={!compiled} />}
             <InboxFilters agents={agents} tags={tags} />
           </div>
-          <nav aria-label="Abas do atendimento" className="flex shrink-0 gap-1 overflow-x-auto border-b px-2 py-1.5 text-sm [scrollbar-width:none]">
+          <nav aria-label="Abas do atendimento" className="flex shrink-0 flex-wrap gap-x-0.5 gap-y-1 border-b px-2 py-1.5 text-[13px]">
             {tabs.map((t) => {
               const n = t.key === "encerradas" ? null : list.counts[t.key as keyof typeof list.counts];
               const on = t.key === filters.tab;
               return (
                 <Link key={t.key} href={inboxHref(current, { aba: t.key === "abertas" ? undefined : t.key, conversa: undefined })} scroll={false} aria-current={on ? "page" : undefined}
-                  className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors", on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                  className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
                   {t.label}
                   {n !== null && n > 0 && <span className={cn("rounded-full px-1.5 text-xs tabular-nums", on ? "bg-primary-foreground/20" : t.key === "radar" ? "bg-danger-soft text-danger" : "bg-muted")}>{n}</span>}
                 </Link>
@@ -149,7 +150,7 @@ export default async function AtendimentoPage({ searchParams }: { searchParams: 
             </header>
             <ChatThread messages={selected.messages} group={c.kind === "grupo"} now={now} />
             <div className="pb-safe bg-card">
-              <Composer key={c.id} conversationId={c.id} unread={c.unread} disabledReason={disabledReason} quickReplies={replies} contactName={c.leadName || c.contactName} />
+              <Composer key={c.id} conversationId={c.id} unread={c.unread} disabledReason={disabledReason} quickReplies={replies} contactName={c.leadName || c.contactName} stickers={stickers} />
             </div>
           </section>
         ) : (
@@ -163,7 +164,7 @@ export default async function AtendimentoPage({ searchParams }: { searchParams: 
         )}
 
         {selected && (
-          <aside aria-label="Detalhes da conversa" className="hidden min-h-0 overflow-y-auto border-l bg-card p-4 xl:block">{panel}</aside>
+          <aside aria-label="Detalhes da conversa" className="hidden min-h-0 overflow-y-auto border-l bg-card p-4 min-[1440px]:block">{panel}</aside>
         )}
       </div>
     </>

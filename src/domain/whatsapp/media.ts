@@ -28,10 +28,11 @@ export function checkOutgoingMedia(input: { mime: string; size: number }): { ok:
   return { ok: true, kind: rule.kind };
 }
 
-/** Como mostrar na conversa: foto e figurinha como imagem, áudio com player, vídeo com player, o resto como arquivo. */
-export function mediaView(mime: string | null): "image" | "audio" | "video" | "file" {
+/** Como mostrar na conversa: figurinha (WebP) solta, sem balão; foto, áudio e vídeo com player; o resto como arquivo. */
+export function mediaView(mime: string | null): "image" | "sticker" | "audio" | "video" | "file" {
   const m = baseMime(mime ?? "");
-  if (/^image\/(jpeg|png|webp|gif)$/.test(m)) return "image";
+  if (m === "image/webp") return "sticker";
+  if (/^image\/(jpeg|png|gif)$/.test(m)) return "image";
   if (m.startsWith("audio/")) return "audio";
   if (/^video\/(mp4|3gpp|webm)$/.test(m)) return "video";
   return "file";
@@ -48,6 +49,37 @@ export function extensionOf(mime: string): string {
   const m = baseMime(mime);
   const map: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/webm": "webm", "video/mp4": "mp4", "application/pdf": "pdf" };
   return map[m] ?? "bin";
+}
+
+/**
+ * Cabeçalho Range ("bytes=início-fim", "bytes=início-" ou "bytes=-últimos") para um arquivo de `size` bytes.
+ * null = arquivo inteiro; "invalid" = pedido fora do arquivo (416).
+ */
+export function byteRange(header: string | null, size: number): { start: number; end: number } | null | "invalid" {
+  const m = header?.match(/^bytes=(\d*)-(\d*)$/);
+  if (!m || (!m[1] && !m[2]) || size <= 0) return null;
+  let start: number;
+  let end: number;
+  if (!m[1]) {
+    start = Math.max(0, size - Number(m[2]));
+    end = size - 1;
+  } else {
+    start = Number(m[1]);
+    end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  }
+  return start > end || start >= size ? "invalid" : { start, end };
+}
+
+/** Figurinha do WhatsApp: WebP quadrado de 512 px, até 1 MB. */
+export const STICKER_PX = 512;
+export const STICKER_MAX_BYTES = 1024 * 1024;
+
+/** Imagem que pode virar figurinha (o servidor converte para WebP 512×512). */
+export function checkStickerSource(input: { mime: string; size: number }): { ok: true } | { ok: false; message: string } {
+  if (!/^image\/(jpeg|png|webp)$/.test(baseMime(input.mime))) return { ok: false, message: "Para criar a figurinha, use uma imagem JPG, PNG ou WebP." };
+  if (input.size <= 0) return { ok: false, message: "A imagem está vazia." };
+  if (input.size > 5 * MB) return { ok: false, message: "A imagem passa de 5 MB. Use uma menor." };
+  return { ok: true };
 }
 
 /** Caminho do arquivo enviado: por organização, sem nome vindo de quem usa. */

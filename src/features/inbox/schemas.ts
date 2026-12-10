@@ -7,7 +7,7 @@ export const replySchema = z.object({ id: z.uuid("Conversa inválida."), text: z
 export const leadNameSchema = z.string().trim().min(2, "Informe o nome do lead.").max(120, "Até 120 caracteres.");
 
 /** Arquivo anexado: o tipo e o tamanho são conferidos de novo no servidor (checkOutgoingMedia). */
-export const prepareMediaSchema = z.object({ id: z.uuid("Conversa inválida."), mime: z.string().trim().min(1).max(120), size: z.number().int().nonnegative() });
+export const prepareMediaSchema = z.object({ id: z.uuid("Conversa inválida."), mime: z.string().trim().min(1).max(120), size: z.number().int().nonnegative(), sticker: z.boolean().default(false) });
 
 export const sendMediaSchema = z.object({
   id: z.uuid("Conversa inválida."),
@@ -17,6 +17,17 @@ export const sendMediaSchema = z.object({
   name: z.string().trim().min(1, "Arquivo sem nome.").max(200),
   caption: z.string().trim().max(1024, "Legenda de até 1.024 caracteres.").default(""),
 });
+
+/** Figurinha: reenviar uma que já está nas conversas (messageId) ou criar de uma imagem já enviada ao armazenamento (path). */
+export const sendStickerSchema = z
+  .object({
+    id: z.uuid("Conversa inválida."),
+    messageId: z.uuid("Figurinha inválida.").optional(),
+    path: z.string().max(200).optional(),
+    mime: z.string().trim().max(120).optional(),
+    size: z.number().int().nonnegative().optional(),
+  })
+  .refine((v) => Boolean(v.messageId) !== Boolean(v.path), "Escolha uma figurinha ou uma imagem.");
 
 export const tagSchema = z.object({
   id: z.uuid().nullable().optional(),

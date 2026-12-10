@@ -164,3 +164,19 @@ export async function getWhatsappState(): Promise<{ connected: boolean; status: 
   const c = (data ?? [])[0];
   return c ? { connected: c.status === "WORKING", status: c.status } : null;
 }
+
+/** Figurinhas que já passaram pelas conversas que a pessoa vê (a RLS filtra), da mais recente, sem repetir o arquivo. */
+export async function listRecentStickers(limit = 48): Promise<{ id: string }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("whatsapp_messages").select("id, media_path").eq("media_mime", "image/webp").not("media_path", "is", null)
+    .order("sent_at", { ascending: false }).limit(400);
+  const seen = new Set<string>();
+  const out: { id: string }[] = [];
+  for (const m of data ?? []) {
+    if (!m.media_path || seen.has(m.media_path)) continue;
+    seen.add(m.media_path);
+    out.push({ id: m.id });
+    if (out.length >= limit) break;
+  }
+  return out;
+}

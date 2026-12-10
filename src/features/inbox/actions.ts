@@ -5,8 +5,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { defineAction, must } from "@/lib/actions";
 import { fail, ok } from "@/domain/shared/result";
-import { conversationTagsSchema, leadNameSchema, prepareMediaSchema, quickReplySchema, radarSchema, replySchema, sendMediaSchema, tagSchema } from "./schemas";
-import { baseMime, checkOutgoingMedia, isOutgoingPath, outgoingPath } from "@/domain/whatsapp/media";
+import { conversationTagsSchema, leadNameSchema, prepareMediaSchema, quickReplySchema, radarSchema, replySchema, sendMediaSchema, sendStickerSchema, tagSchema } from "./schemas";
+import { baseMime, checkOutgoingMedia, checkStickerSource, isOutgoingPath, outgoingPath } from "@/domain/whatsapp/media";
+import { toSticker } from "@/lib/whatsapp/sticker";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getWhatsapp, wahaConn } from "@/lib/whatsapp/store";
@@ -46,11 +47,11 @@ export const replyConversation = defineAction({ schema: replySchema, permission:
 });
 
 /** Reserva o envio do arquivo direto do navegador para o armazenamento (arquivos grandes não passam pelo servidor). */
-export const prepareMediaUpload = defineAction({ schema: prepareMediaSchema, permission: "inbox.reply" }, async ({ id, mime, size }, { user }) => {
+export const prepareMediaUpload = defineAction({ schema: prepareMediaSchema, permission: "inbox.reply" }, async ({ id, mime, size, sticker }, { user }) => {
   const supabase = await createClient();
   const { data: conv } = await supabase.from("wa_conversations").select("id").eq("id", id).maybeSingle();
   if (!conv) return fail("not_found", "Conversa não encontrada.");
-  const check = checkOutgoingMedia({ mime, size });
+  const check = sticker ? checkStickerSource({ mime, size }) : checkOutgoingMedia({ mime, size });
   if (!check.ok) return fail("validation", check.message);
   const path = outgoingPath(user.organizationId, randomUUID());
   const { data, error } = await createAdminClient().storage.from("whatsapp-midia").createSignedUploadUrl(path);
@@ -181,4 +182,61 @@ export const saveInboxSettings = defineAction({ schema: radarSchema, permission:
   must(await supabase.rpc("set_inbox_settings", { p_radar_minutes: minutes }));
   revalidatePath("/atendimento", "layout");
   return ok(null, "Radar salvo.");
+});
+
+/**
+ * Figurinha: reenvia uma que já apareceu nas conversas (o mesmo arquivo) ou transforma uma imagem enviada agora
+ * em figurinha (WebP 512×512 no servidor). Vai pelo envio de figurinha do WhatsApp, não como arquivo.
+ */
+export const sendSticker = defineAction({ schema: sendStickerSchema, permission: "inbox.reply" }, async ({ id, messageId, path, mime, size }, { user }) => {
+  const supabase = await createClient();
+  const { data: conv } = await supabase.from("wa_conversations").select("id, connection_id, chat_id").eq("id", id).maybeSingle();
+  if (!conv) return fail("not_found", "Conversa não encontrada.");
+  const c = await getWhatsapp(user.organizationId);
+  if (!c || c.id !== conv.connection_id) return fail("business_rule", "O número desta conversa não está mais conectado ao sistema.");
+  const db = createAdminClient();
+  let stickerPath: string;
+  if (messageId) {
+    // Lida com o login da pessoa: só reenvia figurinha de conversa que ela enxerga.
+    const { data: msg } = await supabase.from("whatsapp_messages").select("media_path, media_mime").eq("id", messageId).maybeSingle();
+    if (!msg?.media_path || baseMime(msg.media_mime ?? "") !== "image/webp") return fail("not_found", "Essa figurinha não está mais disponível.");
+    stickerPath = msg.media_path;
+  } else {
+    if (!path || !isOutgoingPath(path, user.organizationId)) return fail("forbidden", "Imagem inválida. Escolha de novo.");
+    const check = checkStickerSource({ mime: mime ?? "", size: size ?? 0 });
+    if (!check.ok) return fail("validation", check.message);
+    const { data: file, error } = await db.storage.from("whatsapp-midia").download(path);
+    if (error || !file) return fail("not_found", "A imagem não chegou ao sistema. Escolha de novo.");
+    let webp: Buffer;
+    try {
+      webp = await toSticker(await file.arrayBuffer());
+    } catch (e) {
+      return fail("validation", e instanceof Error && e.message.startsWith("A imagem") ? e.message : "Não deu para transformar essa imagem em figurinha. Tente outra.");
+    }
+    const up = await db.storage.from("whatsapp-midia").upload(path, webp, { contentType: "image/webp", upsert: true });
+    if (up.error) return fail("network", "Não foi possível guardar a figurinha. Tente de novo.");
+    stickerPath = path;
+  }
+  const { data: signed } = await db.storage.from("whatsapp-midia").createSignedUrl(stickerPath, 3600);
+  if (!signed) return fail("not_found", "A figurinha não está mais disponível.");
+  let wamid: string;
+  try {
+    const conn = wahaConn(c);
+    const live = await wahaSession(conn);
+    if (live?.status !== "WORKING") {
+      await db.from("whatsapp_connections").update({ status: live?.status ?? "STOPPED" }).eq("id", c.id);
+      return fail("business_rule", "O WhatsApp da Extend não está conectado no servidor. Conecte pelo QR Code no Atendimento.");
+    }
+    const sent = await wahaSendMedia(conn, conv.chat_id, { url: signed.signedUrl, mime: "image/webp", name: "figurinha.webp", kind: "sticker" });
+    wamid = sentMessageId(sent) || `sistema-${randomUUID()}`;
+  } catch (e) {
+    return fail("network", e instanceof WahaError ? e.message : "O WhatsApp não aceitou a figurinha. Tente de novo.");
+  }
+  await db.from("whatsapp_messages").upsert(
+    { connection_id: conv.connection_id, wamid: wamid.slice(0, 200), chat_id: conv.chat_id, from_me: true, author_name: user.fullName ?? null, body: null, kind: "media",
+      media_path: stickerPath, media_mime: "image/webp", media_name: "figurinha.webp", sent_at: new Date().toISOString() },
+    { onConflict: "connection_id,wamid" },
+  );
+  refresh();
+  return ok(null);
 });

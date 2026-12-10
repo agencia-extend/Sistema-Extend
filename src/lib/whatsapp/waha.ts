@@ -153,7 +153,7 @@ export async function wahaSendText(conn: WahaConn, chatId: string, text: string)
 
 export type OutgoingMedia = { url: string; mime: string; name: string; caption?: string | null; kind: "image" | "video" | "audio" | "document" | "sticker" };
 
-/** Envia foto, vídeo, áudio (vira mensagem de voz) ou documento. O WAHA baixa o arquivo pelo link assinado. */
+/** Envia foto, vídeo, áudio (vira mensagem de voz), figurinha (WebP) ou documento. O WAHA baixa o arquivo pelo link assinado. */
 export async function wahaSendMedia(conn: WahaConn, chatId: string, media: OutgoingMedia) {
   const file = { url: media.url, mimetype: media.mime, filename: media.name };
   const caption = media.caption ? { caption: media.caption } : {};
@@ -161,6 +161,7 @@ export async function wahaSendMedia(conn: WahaConn, chatId: string, media: Outgo
     media.kind === "image" ? { path: "/api/sendImage", body: { file, ...caption } }
     : media.kind === "video" ? { path: "/api/sendVideo", body: { file, convert: true, ...caption } }
     : media.kind === "audio" ? { path: "/api/sendVoice", body: { file, convert: true } }
+    : media.kind === "sticker" ? { path: "/api/sendSticker", body: { file } }
     : { path: "/api/sendFile", body: { file, ...caption } };
   return call<{ id?: unknown }>(conn, plan.path, { method: "POST", body: JSON.stringify({ session: conn.session, chatId, ...plan.body }), timeoutMs: 45000 });
 }
