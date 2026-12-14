@@ -26,6 +26,8 @@ import { Button } from "@/components/ui/button";
 import { Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdStatusToggle } from "@/features/ads/components/campaign-adjust";
+import { getClientConnections, type ClientPlatform } from "@/features/integrations/queries";
+import { ClientAdsConnect } from "@/features/integrations/components/client-ads-connect";
 
 export const metadata: Metadata = { title: "Anúncios do cliente" };
 export const maxDuration = 60;
@@ -38,10 +40,13 @@ export default async function AnunciosPage({ params, searchParams }: { params: P
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const period = parsePeriod(sp.periodo);
   const today = todayKey(new Date());
-  const [client, data, goal, alerts, limits, templates, reportSettings] = await Promise.all([
+  const [client, data, goal, alerts, limits, templates, reportSettings, connections] = await Promise.all([
     getClient(id), getClientAds(id, periodRange(period, today)), getClientGoal(id, today), getClientOpenAlerts(id, user), getAlertLimits(id),
-    listReportTemplates(), getClientReportSettings(id),
+    listReportTemplates(), getClientReportSettings(id), getClientConnections(id),
   ]);
+  // Plataforma sem conta ligada e ativa: mostra a conexão do cliente ali mesmo (link para ele autorizar ou conectar agora).
+  const missing = (["meta", "google"] as ClientPlatform[]).filter((p) => !connections[p].accounts.some((a) => a.isEnabled));
+  const canConnect = Boolean(user.permissions["ads.manage"]);
   const canGoal = Boolean(user.permissions["optimization.manage"]);
   const canRequest = Boolean(user.permissions["creatives.request.create"]) && (client?.status === "ativo" || client?.status === "onboarding");
   const manageable = new Set(data.accounts.filter((a) => a.canManage).map((a) => a.id));
@@ -51,12 +56,17 @@ export default async function AnunciosPage({ params, searchParams }: { params: P
 
   if (!data.accounts.length)
     return (
-      <EmptyState
-        icon={Megaphone}
-        title="Nenhuma conta de anúncio ligada a este cliente"
-        description="Ligue a conta do cliente em Configurações › Integrações ou conecte o Facebook dele na aba Tráfego. Os números chegam na sincronização seguinte."
-        action={<Link href={`/clientes/${id}/trafego#conexoes`} className={buttonVariants({ variant: "outline" })}>Abrir a aba Tráfego</Link>}
-      />
+      <div className="grid max-w-6xl gap-8">
+        <EmptyState
+          icon={Megaphone}
+          title="Nenhuma conta de anúncio ligada a este cliente"
+          description={canConnect
+            ? "Conecte abaixo o Facebook e o Google do cliente: envie o link para ele autorizar ou conecte agora com a conta dele. Se a conta já está no BM ou na MCC da Extend, ligue-a ao cliente em Anúncios › Contas."
+            : "Peça a quem cuida do tráfego deste cliente para conectar o Facebook e o Google dele."}
+        />
+        <ClientAdsConnect clientId={id} clientName={client.name} connections={connections} platforms={missing} canManage={canConnect}
+          title="Conectar as contas do cliente" description="As contas que o cliente autorizar já ficam com ele; escolha quais entram no sistema e os números chegam na sincronização seguinte." />
+      </div>
     );
 
   return (
@@ -147,6 +157,11 @@ export default async function AnunciosPage({ params, searchParams }: { params: P
           </ul>
         )}
       </section>
+
+      {canConnect && (
+        <ClientAdsConnect clientId={id} clientName={client.name} connections={connections} platforms={missing} canManage
+          title="Conectar outra plataforma do cliente" description="O cliente também anuncia aqui? Envie o link para ele autorizar ou conecte agora com a conta dele." />
+      )}
     </div>
   );
 }

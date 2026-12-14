@@ -191,3 +191,19 @@ test("6. gestor de fora do cliente não conecta o Google dele", async ({ page })
   await page.goto(`/api/integracoes/google/conectar?para=cliente&cliente=${clientId}`);
   await expect(page).toHaveURL(/sem-acesso/);
 });
+
+test("7. aba Anúncios do cliente sem conta ativa: conectar o Facebook e o Google ali mesmo", async ({ page }) => {
+  await admin.from("ad_accounts").update({ is_enabled: false }).eq("client_id", clientId);
+  await login(page, "Gil");
+  await page.goto(`/clientes/${clientId}/anuncios`);
+  const box = page.getByRole("region", { name: "Conectar as contas do cliente" });
+  await expect(box).toBeVisible();
+  for (const name of ["Facebook e Instagram", "Google Ads"]) {
+    const card = box.getByRole("region", { name });
+    await expect(card.getByRole("button", { name: "Gerar link para o cliente" })).toBeVisible();
+  }
+  await box.getByRole("region", { name: "Google Ads" }).getByRole("button", { name: "Gerar link para o cliente" }).click();
+  await expect(box.getByRole("region", { name: "Google Ads" }).locator("output")).toContainText("/conectar/");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/anuncios-cliente-${test.info().project.name}.png`, fullPage: true });
+});
