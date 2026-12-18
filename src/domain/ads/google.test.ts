@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { googleAdStatus, googleInsight, googleObjective, googleStatus, microsToCents, keywordMetrics, keywordKpis, mergeSearchTerms, cleanKeyword } from "./google";
+import { googleAdStatus, googleCampaignDate, googleInsight, googleObjective, googleStatus, microsToCents, keywordMetrics, keywordKpis, mergeSearchTerms, cleanKeyword } from "./google";
 import { kpis, resultKind } from "./index";
 
 describe("Google Ads → tabelas do sistema", () => {
@@ -63,5 +63,18 @@ describe("texto da palavra-chave", () => {
     expect(cleanKeyword("   ")).toEqual({ error: "Escreva a palavra-chave." });
     expect("error" in cleanKeyword("dentista!")).toBe(true);
     expect("error" in cleanKeyword(Array(11).fill("a").join(" "))).toBe(true);
+  });
+});
+
+describe("datas da campanha (v26: start_date_time)", () => {
+  it("converte a hora do fuso da conta para o instante certo", () => {
+    expect(googleCampaignDate("2024-07-04 09:45:19", "America/Sao_Paulo")).toBe("2024-07-04T12:45:19.000Z");
+    expect(googleCampaignDate("2026-01-15 00:00:00", "America/New_York")).toBe("2026-01-15T05:00:00.000Z");
+    expect(googleCampaignDate("2025-08-18", null)).toBe("2025-08-18T03:00:00.000Z");
+  });
+  it("sem término (2037) ou vazio vira null", () => {
+    expect(googleCampaignDate("2037-12-30 23:59:59", "America/Sao_Paulo")).toBeNull();
+    expect(googleCampaignDate(undefined, "America/Sao_Paulo")).toBeNull();
+    expect(googleCampaignDate("ontem", "America/Sao_Paulo")).toBeNull();
   });
 });

@@ -36,6 +36,27 @@ export const googleObjective = (channel: string | null | undefined) => (channel 
 
 export const isGoogleObjective = (objective: string | null | undefined) => (objective ?? "").toUpperCase().startsWith("GOOGLE");
 
+/**
+ * Início/fim da campanha (campaign.start_date_time, "AAAA-MM-DD HH:MM:SS" no fuso da conta) como instante ISO.
+ * O Google usa 2037-12-30 para "sem data de término": vira null.
+ */
+export function googleCampaignDate(value: string | null | undefined, timeZone: string | null | undefined): string | null {
+  const m = value?.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (!m || m[1] === "2037") return null;
+  const [y, mo, d, h = "0", mi = "0", s = "0"] = m.slice(1);
+  const asUtc = Date.UTC(+y, +mo - 1, +d, +h, +mi, +s);
+  let offset = 0;
+  try {
+    // Diferença entre o relógio do fuso e o UTC naquele instante (sem biblioteca de fuso).
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: timeZone || "America/Sao_Paulo", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      .formatToParts(new Date(asUtc)).map((p) => [p.type, p.value]));
+    offset = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second) - asUtc;
+  } catch {
+    offset = -3 * 3600_000;
+  }
+  return new Date(asUtc - offset).toISOString();
+}
+
 /** Data do Google (AAAA-MM-DD) sem fuso: a conta já responde no fuso dela. */
 export const gaqlDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 

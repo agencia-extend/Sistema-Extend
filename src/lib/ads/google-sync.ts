@@ -1,6 +1,6 @@
 import "server-only";
 import { googleAccountStatus } from "@/domain/integrations";
-import { gaqlDate, googleAdStatus, googleInsight, googleObjective, googleStatus, microsToCents, type GoogleMetrics } from "@/domain/ads/google";
+import { gaqlDate, googleAdStatus, googleCampaignDate, googleInsight, googleObjective, googleStatus, microsToCents, type GoogleMetrics } from "@/domain/ads/google";
 import { GoogleError, search } from "@/lib/integrations/google";
 import { accessToken, getConnection, recordFailure } from "@/lib/integrations/store";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -34,7 +34,7 @@ async function upsert(table: string, rows: Record<string, unknown>[], onConflict
 
 type Row = {
   customer?: { descriptiveName?: string; currencyCode?: string; timeZone?: string; status?: string };
-  campaign?: { id?: string; name?: string; status?: string; advertisingChannelType?: string; startDate?: string; endDate?: string };
+  campaign?: { id?: string; name?: string; status?: string; advertisingChannelType?: string; startDateTime?: string; endDateTime?: string };
   campaignBudget?: { amountMicros?: string; period?: string };
   adGroup?: { id?: string; name?: string; status?: string; type?: string; campaign?: string };
   adGroupAd?: { status?: string; ad?: { id?: string; name?: string; type?: string; finalUrls?: string[] }; policySummary?: { approvalStatus?: string } };
@@ -64,7 +64,7 @@ export async function syncGoogleAccount(acc: AccountRow, token: string): Promise
 
   // 2. Estrutura: campanhas → grupos de anúncios → anúncios.
   const camps = await q(
-    "SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, campaign.start_date, campaign.end_date, campaign_budget.amount_micros, campaign_budget.period FROM campaign WHERE campaign.status != 'REMOVED'",
+    "SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, campaign.start_date_time, campaign.end_date_time, campaign_budget.amount_micros, campaign_budget.period FROM campaign WHERE campaign.status != 'REMOVED'",
   );
   const campIds = new Map(
     (await upsert("ad_campaigns", camps.filter((r) => r.campaign?.id).map((r) => {
@@ -75,7 +75,7 @@ export async function syncGoogleAccount(acc: AccountRow, token: string): Promise
       return {
         ad_account_id: acc.id, external_id: String(c.id), name: c.name ?? `Campanha ${c.id}`, objective: googleObjective(c.advertisingChannelType),
         status, effective_status: status, daily_budget_cents: daily ? budget : null, lifetime_budget_cents: daily ? null : budget,
-        starts_at: c.startDate ?? null, ends_at: c.endDate && !c.endDate.startsWith("2037") ? c.endDate : null, last_seen_at: now,
+        starts_at: googleCampaignDate(c.startDateTime, info?.customer?.timeZone), ends_at: googleCampaignDate(c.endDateTime, info?.customer?.timeZone), last_seen_at: now,
       };
     }), "ad_account_id,external_id", "id, external_id")).map((r) => [r.external_id, r.id]),
   );
