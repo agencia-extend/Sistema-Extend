@@ -16,6 +16,7 @@ import { OnlinePresence } from "@/components/app/online-presence";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { TourProvider } from "@/features/tour/components/tour-provider";
 import { TourHelpButton } from "@/features/tour/components/tour-help-button";
+import type { Tour } from "@/features/tour/types";
 import { cn } from "@/lib/utils";
 
 type ShellUser = { id: string; name: string; email: string; roleName: string; orgId: string; canManageUsers: boolean };
@@ -36,6 +37,7 @@ export function AppShell({
   unread,
   timer,
   seenTours,
+  roleTour,
   children,
 }: {
   user: ShellUser;
@@ -45,6 +47,7 @@ export function AppShell({
   unread: number;
   timer: { taskId: string; title: string; startedAt: string } | null;
   seenTours: string[];
+  roleTour: Tour;
   children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -52,7 +55,7 @@ export function AppShell({
   const mobileItems = groups.flatMap((g) => g.items).filter((i) => i.mobile).slice(0, 4);
 
   return (
-    <TourProvider initialSeen={seenTours}>
+    <TourProvider initialSeen={seenTours} roleTour={roleTour}>
     <div className="min-h-dvh md:grid md:grid-cols-[248px_minmax(0,1fr)]">
       <a href="#conteudo" className="sr-only z-50 rounded bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Pular para o conteúdo

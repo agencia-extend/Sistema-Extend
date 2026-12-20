@@ -1,14 +1,14 @@
 # 06 — Decisões e pendências
 
-## Tour guiado (19/12/2026)
-Pedido do Henrique: um passo a passo com pop-ups mostrando o que faz cada coisa.
-- **Tour geral** ("Conhecer o sistema"): abre sozinho no primeiro acesso. Mostra menu, busca (Ctrl + K), cronômetro, quem está online, notificações, a ajuda de cada tela, o menu do usuário e Configurações. Sai de novo em menu do usuário › **Rever o tour do sistema**.
-- **Tour de cada tela** (21 telas: Início, Minhas tarefas, tarefa, Clientes, cliente, Agenda, Quadros, Setores, Anúncios, Rotina do tráfego, Relatórios, Cronogramas, Publicações, Criativos, Calendário, Controle geral, Playbooks, Comercial, Atendimento, Treinamentos, Configurações): abre sozinho na primeira visita, depois do geral. A qualquer hora pelo botão **?** do topo ("Como funciona esta tela").
-- O passo cujo alvo não está na tela (o papel não vê aquilo, ou é celular/computador) é pulado; por isso o tour de cada pessoa só fala do que ela usa. Quem pula um tour não recebe outro sozinho até recarregar a página.
-- Teclado: setas andam, Esc fecha; foco no "Próximo"; tela atrás bloqueada; movimento reduzido respeitado.
-- O que foi visto fica em `profiles.preferences.tours` (sem migration; a coluna e o grant já existiam), então vale em todos os aparelhos. Texto mudou? Suba a versão no id do tour (`tarefas@2`) para ele aparecer de novo.
+## Tour guiado por função e em todas as telas (19–20/12/2026)
+Pedido do Henrique: passo a passo com pop-ups em cada parte do sistema, e cada pessoa recebendo o tour da função que ganhou no convite. Base do conteúdo: o vídeo "Sistema Extend - Tour completo" (`AGENCIA EXTEND/`, capítulos Primeiros passos, Clientes, Produção, Criativos, Tráfego, Relatórios, Comercial, Gestão e "O que cada um faz").
+- **Tour da função** (`role-tours.ts`): abre sozinho no primeiro acesso e **anda pelas telas** do trabalho da pessoa (abre cada uma sozinho e espera carregar). Um roteiro por papel (12 papéis), em capítulos; quem tem dois papéis recebe os dois sem repetir. Termina em "Seu dia em…", com os passos do dia daquela função, e em Notificações (ligar o aviso no celular). Montado no servidor pelas permissões: tela que a pessoa não abre nem entra. O id leva os papéis (`funcao@1:gestor_trafego`): mudou o papel, a pessoa recebe o tour da função nova. Menu do usuário › **Rever o tour da minha função**.
+- **Tour de cada tela** (`page-tours.ts`, 65 tours): todas as telas e sub-telas do sistema interno (as 18 abas do cliente, as seções de Anúncios e do Comercial, tarefa, lead, campanha, nova campanha, cada página de Configurações…). Abre sozinho na primeira visita e a qualquer hora pelo botão **?** do topo. As telas que o tour da função já mostrou não abrem de novo sozinhas.
+- Alvos pelo que a tela mostra (`target.ts`): CSS, `heading:`, `text:` e `region:` (seção pelo nome acessível). Passo cujo alvo não aparece (lista vazia, papel sem aquilo, celular) é pulado.
+- Balão: tela escurecida com recorte do alvo, foco no "Próximo", setas e Esc, tela atrás bloqueada, movimento reduzido. Nunca passa do espaço da tela (o texto rola, os botões ficam visíveis); alvo grande é destacado só no começo.
+- Vistos em `profiles.preferences.tours` (sem migration), valem em todos os aparelhos. Texto mudou? Suba a versão do id.
 - Navegador automatizado (Playwright) não abre tour sozinho, para não travar os outros testes.
-- Código: `src/features/tour/` (textos em `tours.ts`). Testes: Vitest `tours.test.ts` (5), `e2e/62-tour-guiado.spec.ts` (desktop e celular).
+- Testes: Vitest `tours.test.ts` (toda tela do sistema tem tour; toda tela citada no tour da função existe; cada papel só recebe telas que abre; dois papéis sem repetir). `e2e/62-tour-guiado.spec.ts`: tour da função de social media, gestor de tráfego, editor de vídeo e comercial do começo ao fim. `e2e/63-tours-cobertura.spec.ts`: um admin temporário percorre o tour de todas as telas e o relatório mostra os passos sem alvo.
 - ESLint passou a ignorar `.claude/**` (worktrees velhos do Claude Code somavam 30 mil avisos falsos).
 
 ## Gestão do Google Ads como no HubSystem (06/12/2026)

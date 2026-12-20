@@ -4,7 +4,8 @@ import { requireUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { visibleNavGroups, visibleSettingsPages } from "@/config/navigation";
 import { myRunningTimer } from "@/features/tasks/queries";
-import { GENERAL_TOUR, PAGE_TOURS, seenToursFrom } from "@/features/tour/tours";
+import { PAGE_TOURS, seenToursFrom } from "@/features/tour/tours";
+import { buildRoleTour } from "@/features/tour/role-tours";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
@@ -16,6 +17,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   ]);
 
   const groups = visibleNavGroups(user.permissions);
+  const roleTour = buildRoleTour(user.roles.map((r) => r.key), user.permissions);
   const settings = visibleSettingsPages(user.permissions);
   const searchPages = [
     ...groups.flatMap((g) => g.items.map((i) => ({ href: i.href, label: i.label }))),
@@ -38,7 +40,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       unread={count ?? 0}
       timer={timer}
       // Sem a leitura (erro de rede), trata como tudo visto: melhor não abrir tour do que abrir toda hora.
-      seenTours={prefs.error ? [GENERAL_TOUR.id, ...PAGE_TOURS.map((t) => t.id)] : seenToursFrom(prefs.data?.preferences)}
+      seenTours={prefs.error ? [roleTour.id, ...PAGE_TOURS.map((t) => t.id)] : seenToursFrom(prefs.data?.preferences)}
+      roleTour={roleTour}
     >
       {children}
     </AppShell>

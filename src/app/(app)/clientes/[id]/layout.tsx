@@ -59,7 +59,7 @@ export default async function ClientLayout({ children, params }: { children: Rea
         </nav>
       )}
       <ClientTabsNav base={`/clientes/${id}`} tabs={tabs} />
-      <div className="px-4 pt-5 pb-10 sm:px-6">{children}</div>
+      <div className="px-4 pt-5 pb-10 sm:px-6" data-tour="page-body">{children}</div>
     </>
   );
 }

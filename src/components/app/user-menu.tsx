@@ -24,7 +24,7 @@ export function initials(name: string) {
 
 export function UserMenu({ name, email, roleName }: { name: string; email: string; roleName: string }) {
   const { theme, setTheme } = useTheme();
-  const { startGeneralTour } = useTour();
+  const { startRoleTour } = useTour();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -46,8 +46,8 @@ export function UserMenu({ name, email, roleName }: { name: string; email: strin
             <UserRound aria-hidden="true" /> Meu perfil
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={startGeneralTour}>
-          <Compass aria-hidden="true" /> Rever o tour do sistema
+        <DropdownMenuItem onSelect={startRoleTour}>
+          <Compass aria-hidden="true" /> Rever o tour da minha função
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Tema</DropdownMenuLabel>

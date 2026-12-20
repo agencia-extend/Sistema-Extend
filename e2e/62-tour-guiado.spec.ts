@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
 /**
- * Tour guiado: o botão de ajuda abre o tour da tela, os passos apontam para o que o papel vê,
- * o tour geral sai pelo menu do usuário, e o que foi visto fica gravado no perfil (vale em outro aparelho).
- * Usuário temporário .test, apagado no fim (banco único, dados reais).
+ * Tour da função: cada papel recebe o roteiro do trabalho dele, que anda sozinho pelas telas. O tour de cada
+ * tela abre pelo botão "?". O que foi visto fica no perfil (vale em outro aparelho). Usuários temporários .test,
+ * apagados no fim (banco único, dados reais).
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const secret = process.env.SUPABASE_SECRET_KEY!;
@@ -15,89 +15,123 @@ test.skip(!configured, "Defina as variáveis do Supabase de desenvolvimento.");
 const admin = configured ? createClient(url, secret, { auth: { persistSession: false } }) : null!;
 const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 const pw = `Senha${stamp}x9`;
-const email = `tour.${stamp}@extend.test`;
-let userId: string | undefined;
+let made: { id: string; email: string } | undefined;
+
+async function makeUser(role: string) {
+  const email = `tour.${role}.${stamp}@extend.test`;
+  const { data: r } = await admin.from("roles").select("id").eq("key", role).single();
+  const { data, error } = await admin.auth.admin.createUser({ email, password: pw, email_confirm: true, user_metadata: { full_name: `Tour ${role}`, role_id: r!.id } });
+  if (error) throw error;
+  made = { id: data.user.id, email };
+}
 
 async function login(page: Page) {
   await page.goto("/login");
-  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("E-mail").fill(made!.email);
   await page.getByLabel(/^Senha/).fill(pw);
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.waitForURL("**/inicio**", { timeout: 30_000 });
 }
 
-/** Clica na ajuda até a página hidratar (logo depois de navegar o botão ainda não responde). */
-async function openHelp(page: Page) {
-  await expect(async () => {
-    await page.getByRole("button", { name: "Como funciona esta tela" }).click({ timeout: 2_000 });
-    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 90_000 });
-}
-
 async function seen(): Promise<string[]> {
-  const { data } = await admin.from("profiles").select("preferences").eq("id", userId!).single();
+  const { data } = await admin.from("profiles").select("preferences").eq("id", made!.id).single();
   return ((data?.preferences as { tours?: string[] })?.tours ?? []).slice().sort();
 }
 
-test.beforeEach(async () => {
-  const { data: r } = await admin.from("roles").select("id").eq("key", "social_media").single();
-  const { data, error } = await admin.auth.admin.createUser({ email, password: pw, email_confirm: true, user_metadata: { full_name: `Tour ${stamp}`, role_id: r!.id } });
-  if (error) throw error;
-  userId = data.user.id;
-});
+/** Repete até a página hidratar (logo depois de navegar o botão ainda não responde). */
+async function untilOpen(page: Page, open: () => Promise<void>) {
+  await expect(async () => {
+    await open();
+    await expect(page.locator("[data-tour-card]")).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 90_000 });
+}
+
+/** Avança até o fim, guardando o título e a tela de cada passo. */
+async function walk(page: Page) {
+  const card = page.locator("[data-tour-card]");
+  const visited: { title: string; path: string }[] = [];
+  for (let i = 0; i < 80; i++) {
+    await expect(card).toBeVisible({ timeout: 15_000 });
+    visited.push({ title: (await card.getByRole("heading").innerText()).trim(), path: new URL(page.url()).pathname });
+    const next = card.getByRole("button", { name: "Próximo" });
+    if ((await next.count()) === 0) {
+      await card.getByRole("button", { name: "Concluir" }).click();
+      break;
+    }
+    await next.click();
+    // Ou mostra o próximo passo, ou terminou. "Abrindo a próxima tela…" é o tour indo para outra tela: espera.
+    await expect(async () => {
+      expect(await page.getByText("Abrindo a próxima tela…").isVisible()).toBe(false);
+      const open = await card.isVisible();
+      if (open) expect((await card.getByRole("heading").innerText()).trim()).not.toBe(visited.at(-1)!.title);
+    }).toPass({ timeout: 20_000 });
+    if (!(await card.isVisible())) break;
+  }
+  await expect(card).toBeHidden();
+  return visited;
+}
 
 test.afterEach(async () => {
-  if (userId) await admin.auth.admin.deleteUser(userId);
-  userId = undefined;
+  if (made) await admin.auth.admin.deleteUser(made.id);
+  made = undefined;
 });
 
-test("tour da tela, tour geral e o que foi visto gravado no perfil", async ({ page }) => {
+const EXPECTED: Record<string, { path: string; final: string }> = {
+  social_media: { path: "/publicacoes", final: "Seu dia no social media" },
+  gestor_trafego: { path: "/anuncios", final: "Seu dia no tráfego" },
+  editor_video: { path: "/tarefas", final: "Seu dia na edição" },
+  comercial: { path: "/comercial", final: "Seu dia no comercial" },
+};
+
+for (const role of Object.keys(EXPECTED)) {
+  test(`tour da função ${role}: anda pelas telas do trabalho e grava o que foi visto`, async ({ page }) => {
+    test.setTimeout(240_000);
+    await makeUser(role);
+    await login(page);
+    await untilOpen(page, async () => {
+      await page.getByRole("button", { name: /^Menu de / }).click({ timeout: 2_000 });
+      await page.getByRole("menuitem", { name: "Rever o tour da minha função" }).click({ timeout: 2_000 });
+    });
+    const card = page.locator("[data-tour-card]");
+    await expect(card.getByRole("heading", { name: "Boas-vindas ao Sistema Extend" })).toBeVisible();
+    await expect(card.getByRole("button", { name: "Próximo" })).toBeFocused();
+
+    const visited = await walk(page);
+    const paths = [...new Set(visited.map((v) => v.path))];
+    test.info().annotations.push({ type: "passos", description: visited.map((v) => `${v.path} · ${v.title}`).join(" | ") });
+
+    expect(paths.length).toBeGreaterThan(2);
+    expect(paths).toContain(EXPECTED[role].path);
+    expect(visited.at(-1)!.title).toBe(EXPECTED[role].final);
+    expect(paths).not.toContain("/sem-acesso");
+
+    // Gravou o tour da função e o das telas visitadas (não abrem sozinhos depois).
+    await expect.poll(seen).toContain(`funcao@1:${role}`);
+    expect(await seen()).toContain("inicio@2");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  });
+}
+
+test("tour de tela pelo botão de ajuda: teclado, Esc e tela bloqueada", async ({ page }) => {
   test.setTimeout(120_000);
+  await makeUser("social_media");
   await login(page);
   await page.goto("/tarefas");
-
-  // Tour da tela pelo botão de ajuda.
-  const card = page.getByRole("dialog");
-  await openHelp(page);
+  const card = page.locator("[data-tour-card]");
+  await untilOpen(page, () => page.getByRole("button", { name: "Como funciona esta tela" }).click({ timeout: 2_000 }));
   await expect(card.getByRole("heading", { name: "Minhas tarefas" })).toBeVisible();
   await expect(card.getByText(/Minhas tarefas · passo 1 de \d+/)).toBeVisible();
-  await expect(card.getByRole("button", { name: "Próximo" })).toBeFocused();
 
-  // Teclado: seta para a direita avança, para a esquerda volta.
   await page.keyboard.press("ArrowRight");
-  await expect(card.getByRole("heading", { name: "Lista ou quadro" })).toBeVisible();
+  await expect(card.getByRole("heading", { name: "O que é seu, em ordem" })).toBeVisible();
   await page.keyboard.press("ArrowLeft");
   await expect(card.getByRole("heading", { name: "Minhas tarefas" })).toBeVisible();
 
-  // A tela atrás fica bloqueada enquanto o tour está aberto: o clique no menu não navega.
+  // A tela atrás fica bloqueada enquanto o tour está aberto.
   await page.mouse.click(5, 5);
   await expect(page).toHaveURL(/\/tarefas$/);
 
-  // Vai até o fim e conclui.
-  for (let i = 0; i < 10 && (await card.getByRole("button", { name: "Próximo" }).count()) > 0; i++) {
-    await card.getByRole("button", { name: "Próximo" }).click();
-  }
-  await card.getByRole("button", { name: "Concluir" }).click();
-  await expect(card).toBeHidden();
-  await expect.poll(seen).toEqual(["tarefas@1"]);
-  // Nada de rolagem lateral com o tour fechado.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-
-  // Tour geral pelo menu do usuário; Esc pula e também conta como visto.
-  await page.getByRole("button", { name: /^Menu de / }).click();
-  await page.getByRole("menuitem", { name: "Rever o tour do sistema" }).click();
-  await expect(card.getByRole("heading", { name: "Boas-vindas ao Sistema Extend" })).toBeVisible();
-  await card.getByRole("button", { name: "Próximo" }).click();
-  // O passo do menu aponta para a barra lateral (computador) ou para a barra de baixo (celular).
-  await expect(card.getByRole("heading", { name: "Menu" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(card).toBeHidden();
-  await expect.poll(seen).toEqual(["geral@1", "tarefas@1"]);
-
-  // Configurações tem o seu tour.
-  await page.goto("/configuracoes/perfil");
-  await openHelp(page);
-  await expect(card.getByRole("heading", { name: "Configurações" })).toBeVisible();
-  await card.getByRole("button", { name: "Fechar o tour" }).click();
-  await expect.poll(seen).toEqual(["configuracoes@1", "geral@1", "tarefas@1"]);
+  await expect.poll(seen).toEqual(["tarefas@2"]);
 });

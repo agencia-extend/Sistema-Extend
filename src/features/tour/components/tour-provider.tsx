@@ -1,16 +1,18 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { handleResult } from "@/lib/action-feedback";
-import { markTourSeen } from "../actions";
-import { GENERAL_TOUR, autoTourFor, pageTourFor, type Tour, type TourStep } from "../tours";
-import { TourOverlay, findVisible } from "./tour-overlay";
+import { markToursSeen } from "../actions";
+import { findTarget } from "../target";
+import { autoTourFor, pageTourFor } from "../tours";
+import type { Tour } from "../types";
+import { TourOverlay } from "./tour-overlay";
 
 type TourContext = {
-  /** Abre o tour da tela atual (ou o geral, se a tela não tem um). */
+  /** Abre o tour da tela atual (ou o da função, se a tela não tem um). */
   startPageTour: () => void;
-  startGeneralTour: () => void;
+  startRoleTour: () => void;
   hasPageTour: boolean;
 };
 
@@ -22,71 +24,171 @@ export function useTour() {
   return ctx;
 }
 
-type Active = { tour: Tour; steps: TourStep[]; targets: (HTMLElement | null)[]; index: number };
+type Active = { tour: Tour; index: number; el: HTMLElement | null };
 
-export function TourProvider({ initialSeen, children }: { initialSeen: string[]; children: ReactNode }) {
+const WAIT_MS = 8000;
+
+export function TourProvider({ initialSeen, roleTour, children }: { initialSeen: string[]; roleTour: Tour; children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [active, setActive] = useState<Active | null>(null);
+  const [loading, setLoading] = useState(false);
   const seen = useRef(new Set(initialSeen));
-
-  const start = useCallback((tour: Tour) => {
-    // Só os passos cujo alvo está na tela agora (permissão, celular ou computador).
-    const found = tour.steps.map((s) => ({ step: s, el: s.target ? findVisible(s.target) : null })).filter((x) => !x.step.target || x.el);
-    if (found.length > 0) setActive({ tour, steps: found.map((x) => x.step), targets: found.map((x) => x.el), index: 0 });
-  }, []);
-
+  const path = useRef(pathname);
+  // Telas que o próprio tour abriu: trocar para elas não fecha o tour.
+  const expected = useRef<string | null>(null);
+  const run = useRef(0);
   // Quem pulou um tour não quer outro abrindo sozinho agora; o botão de ajuda continua valendo.
   const autoOff = useRef(false);
 
-  const close = useCallback(
-    (skipped: boolean) => {
-      if (skipped) autoOff.current = true;
-      if (active && !seen.current.has(active.tour.id)) {
-        seen.current.add(active.tour.id);
-        void markTourSeen({ tourId: active.tour.id }).then((res) => handleResult(res));
+  useEffect(() => {
+    path.current = pathname;
+  }, [pathname]);
+
+  /** Mostra o passo `from` (ou o próximo que der, na direção `dir`): abre a tela do passo e espera o alvo. */
+  const show = useCallback(
+    async (tour: Tour, from: number, dir: 1 | -1): Promise<"shown" | "end" | "cancel"> => {
+      const token = ++run.current;
+      for (let i = from; i >= 0 && i < tour.steps.length; i += dir) {
+        const step = tour.steps[i];
+        if (step.path && path.current !== step.path) {
+          setLoading(true);
+          expected.current = step.path;
+          router.push(step.path);
+        }
+        // Passo da mesma tela: ela já carregou, então espera pouco (seção que demora um pouco a aparecer).
+        const deadline = Date.now() + (step.path ? WAIT_MS : 800);
+        let el: HTMLElement | null = null;
+        while (Date.now() < deadline) {
+          if (token !== run.current) return "cancel"; // outro clique já mandou para outro passo
+          const onPage = !step.path || path.current === step.path;
+          el = onPage && step.target ? findTarget(step.target) : null;
+          if (onPage && (!step.target || el)) break;
+          await new Promise((r) => setTimeout(r, 120));
+        }
+        if (token !== run.current) return "cancel";
+        const onPage = !step.path || path.current === step.path;
+        if (onPage && (!step.target || el)) {
+          setLoading(false);
+          setActive({ tour, index: i, el });
+          return "shown";
+        }
+        // Alvo não apareceu (lista vazia, papel sem aquilo): segue para o próximo.
       }
-      setActive(null);
+      setLoading(false);
+      // Acabaram os passos nessa direção: voltando, fica onde está; indo, o tour terminou.
+      return dir === 1 ? "end" : "shown";
     },
-    [active],
+    [router],
   );
 
-  // Abre sozinho na primeira visita. shortcut: navegador automatizado (Playwright) não abre sozinho, senão a camada
-  // do tour bloquearia os cliques dos testes; o teste do tour abre pelo botão de ajuda.
-  useEffect(() => {
-    if (active || autoOff.current || navigator.webdriver) return;
-    const tour = autoTourFor(pathname, [...seen.current]);
-    if (!tour) return;
-    const t = window.setTimeout(() => start(tour), 700); // deixa a tela terminar de montar
-    return () => window.clearTimeout(t);
-  }, [pathname, active, start]);
+  const markSeen = useCallback((tour: Tour) => {
+    // O tour da função já passou pelas telas: o tour de cada uma delas não abre sozinho depois.
+    const ids = [tour.id, ...tour.steps.map((s) => (s.path ? pageTourFor(s.path)?.id : undefined))].filter(
+      (id): id is string => Boolean(id) && !seen.current.has(id!),
+    );
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return;
+    unique.forEach((id) => seen.current.add(id));
+    void markToursSeen({ tourIds: unique }).then((res) => handleResult(res));
+  }, []);
 
-  // Trocou de tela no meio do tour: fecha sem marcar (abre de novo na próxima visita).
-  const tourPath = useRef(pathname);
+  
+
+  const close = useCallback(
+    (skipped: boolean) => {
+      run.current++;
+      if (skipped) autoOff.current = true;
+      if (active) markSeen(active.tour);
+      expected.current = null;
+      setLoading(false);
+      setActive(null);
+    },
+    [active, markSeen],
+  );
+
+  const go = useCallback(
+    (index: number) => {
+      if (!active) return;
+      if (index >= active.tour.steps.length) return close(false);
+      const tour = active.tour;
+      void show(tour, index, index > active.index ? 1 : -1).then((r) => {
+        if (r === "end") {
+          markSeen(tour);
+          setActive(null);
+        }
+      });
+    },
+    [active, close, show, markSeen],
+  );
+
+  const start = useCallback(
+    (tour: Tour) =>
+      void show(tour, 0, 1).then((r) => {
+        // Nenhum passo deu para mostrar: marca para não tentar abrir sozinho a cada visita.
+        if (r === "end") markSeen(tour);
+      }),
+    [show, markSeen],
+  );
+
+  // Trocou de tela por conta própria (voltar do navegador, link): fecha sem marcar.
   useEffect(() => {
-    if (active && tourPath.current !== pathname) setActive(null);
-    tourPath.current = pathname;
-  }, [pathname, active]);
+    if (!active && !loading) return;
+    if (pathname === expected.current) return;
+    const step = active?.tour.steps[active.index];
+    if (active && !step?.path && !expected.current) {
+      // Tour de tela: só vale na tela em que abriu.
+      run.current++;
+      setActive(null);
+      setLoading(false);
+    } else if (expected.current && pathname !== expected.current) {
+      run.current++;
+      expected.current = null;
+      setActive(null);
+      setLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reage só à troca de tela
+  }, [pathname]);
+
+  // Abre sozinho: primeiro o da função, depois o de cada tela na primeira visita. shortcut: navegador automatizado
+  // (Playwright) não abre sozinho, senão a camada do tour bloquearia os cliques dos outros testes; o teste do tour
+  // abre pelo botão de ajuda e pelo menu do usuário.
+  useEffect(() => {
+    if (active || loading || autoOff.current || navigator.webdriver) return;
+    const tour = autoTourFor(pathname, [...seen.current], roleTour);
+    if (!tour) return;
+    const t = window.setTimeout(() => start(tour), 800); // deixa a tela terminar de montar
+    return () => window.clearTimeout(t);
+  }, [pathname, active, loading, roleTour, start]);
 
   const value = useMemo<TourContext>(
     () => ({
-      startPageTour: () => start(pageTourFor(pathname) ?? GENERAL_TOUR),
-      startGeneralTour: () => start(GENERAL_TOUR),
+      startPageTour: () => start(pageTourFor(pathname) ?? roleTour),
+      startRoleTour: () => start(roleTour),
       hasPageTour: pageTourFor(pathname) !== null,
     }),
-    [pathname, start],
+    [pathname, roleTour, start],
   );
 
+  const step = active?.tour.steps[active.index];
+  // Número do passo entre os que existem para a pessoa (os de telas que ela não abre já saíram).
   return (
     <Ctx.Provider value={value}>
       {children}
-      {active && (
+      {loading && (
+        <div role="status" className="fixed inset-x-0 bottom-24 z-61 mx-auto w-fit rounded-full bg-night px-4 py-2 text-sm text-night-text shadow-lg md:bottom-8">
+          Abrindo a próxima tela…
+        </div>
+      )}
+      {active && step && !loading && (
         <TourOverlay
-          key={active.tour.id}
+          key={`${active.tour.id}-${active.index}`}
           tourName={active.tour.name}
-          steps={active.steps}
-          target={active.targets[active.index]}
+          step={step}
+          target={active.el}
           index={active.index}
-          onIndex={(index) => setActive((cur) => (cur ? { ...cur, index } : cur))}
+          total={active.tour.steps.length}
+          onIndex={go}
           onClose={close}
         />
       )}

@@ -5,27 +5,20 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { TourStep } from "../tours";
+import type { TourStep } from "../types";
 
 const PAD = 6;
 
-/** Primeiro elemento visível do seletor (o mesmo item pode existir no menu do celular, escondido). */
-export function findVisible(selector: string): HTMLElement | null {
-  for (const el of document.querySelectorAll<HTMLElement>(selector)) {
-    if (el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden") return el;
-  }
-  return null;
-}
-
 type Box = { top: number; left: number; width: number; height: number };
 
-/** Área destacada: o elemento com folga, cortado na tela. Alvo maior que meia tela vira só a parte de cima. */
+/** Área destacada: o elemento com folga, cortado na tela. Alvo maior que 30% da tela vira só a parte de cima. */
 function boxOf(el: HTMLElement | null): Box | null {
   if (!el) return null;
   const r = el.getBoundingClientRect();
   const vh = window.innerHeight;
   const top = Math.max(r.top - PAD, 4);
-  const bottom = Math.min(r.bottom + PAD, top + vh * 0.5, vh - 4);
+  // Alvo grande (lista, página inteira): destaca só o começo, para sobrar lugar para o balão.
+  const bottom = Math.min(r.bottom + PAD, top + vh * 0.3, vh - 4);
   return { top, left: Math.max(r.left - PAD, 4), width: Math.min(r.width + PAD * 2, window.innerWidth - 8), height: Math.max(bottom - top, 24) };
 }
 
@@ -35,29 +28,37 @@ function sameBox(a: Box | null, b: Box | null) {
 
 export function TourOverlay({
   tourName,
-  steps,
+  step,
   target,
   index,
+  total,
   onIndex,
   onClose,
 }: {
   tourName: string;
-  steps: TourStep[];
-  /** Elemento do passo, achado ao abrir o tour; null = balão no centro. */
+  step: TourStep;
+  /** Elemento do passo (já achado na tela); null = balão no centro. */
   target: HTMLElement | null;
   index: number;
+  total: number;
   onIndex: (i: number) => void;
   onClose: (skipped: boolean) => void;
 }) {
-  const step = steps[index];
-  const last = index === steps.length - 1;
+  const last = index === total - 1;
   const el = target;
   const [box, setBox] = useState<Box | null>(null);
 
   // Rola até o alvo do passo.
   useLayoutEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el?.scrollIntoView({ block: "center", inline: "nearest", behavior: reduce ? "auto" : "smooth" });
+    if (!el) return;
+    if (el.getBoundingClientRect().height > window.innerHeight * 0.3) {
+      // Alvo alto: mostra o começo dele logo abaixo do topo fixo (64 px), não o meio.
+      el.scrollIntoView({ block: "start", inline: "nearest", behavior: "auto" });
+      window.scrollBy({ top: -88, behavior: "auto" });
+    } else {
+      el.scrollIntoView({ block: "center", inline: "nearest", behavior: reduce ? "auto" : "smooth" });
+    }
   }, [el]);
 
   // Acompanha o alvo enquanto a tela rola, muda de tamanho ou anima.
@@ -125,6 +126,7 @@ export function TourOverlay({
           updatePositionStrategy="always"
           aria-labelledby={titleId}
           aria-describedby={bodyId}
+          data-tour-card
           onEscapeKeyDown={() => onClose(true)}
           onInteractOutside={(e) => e.preventDefault()}
           onOpenAutoFocus={(e) => {
@@ -132,16 +134,24 @@ export function TourOverlay({
             (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>("[data-tour-next]")?.focus();
           }}
           className={cn(
-            "z-61 grid w-[min(22rem,calc(100vw-2rem))] gap-3 rounded-xl border border-night-line bg-night p-4 text-night-text shadow-2xl outline-none",
+            // Nunca passa do espaço que sobra na tela: o texto rola, os botões ficam sempre à vista.
+            "z-61 flex max-h-(--radix-popover-content-available-height) w-[min(22rem,calc(100vw-2rem))] flex-col gap-3 rounded-xl border border-night-line bg-night p-4 text-night-text shadow-2xl outline-none",
             "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 motion-reduce:animate-none",
           )}
         >
           <div className="flex items-center gap-3">
-            <ol className="flex flex-1 gap-1" aria-hidden="true">
-              {steps.map((s, i) => (
-                <li key={`${s.title}-${i}`} className={cn("h-1 flex-1 rounded-full", i <= index ? "bg-brand" : "bg-night-line")} />
-              ))}
-            </ol>
+            {total <= 12 ? (
+              <ol className="flex flex-1 gap-1" aria-hidden="true">
+                {Array.from({ length: total }, (_, i) => (
+                  <li key={i} className={cn("h-1 flex-1 rounded-full", i <= index ? "bg-brand" : "bg-night-line")} />
+                ))}
+              </ol>
+            ) : (
+              // Tour longo (o da função): barra contínua em vez de dezenas de pedacinhos.
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-night-line" aria-hidden="true">
+                <div className="h-full rounded-full bg-brand transition-[width] motion-reduce:transition-none" style={{ width: `${((index + 1) / total) * 100}%` }} />
+              </div>
+            )}
             <button
               type="button"
               onClick={() => onClose(true)}
@@ -151,9 +161,9 @@ export function TourOverlay({
               <X className="size-4" aria-hidden="true" />
             </button>
           </div>
-          <div className="grid gap-1.5">
+          <div className="grid min-h-0 gap-1.5 overflow-y-auto overscroll-contain">
             <p className="text-xs text-night-dim">
-              {tourName} · passo {index + 1} de {steps.length}
+              {tourName} · passo {index + 1} de {total}
             </p>
             <h2 id={titleId} className="font-heading text-lg leading-snug font-semibold text-balance">
               {step.title}
@@ -162,7 +172,7 @@ export function TourOverlay({
               {step.body}
             </p>
           </div>
-          <div className="flex items-center gap-2 pt-1">
+          <div className="flex shrink-0 items-center gap-2 pt-1">
             {!last && (
               <button
                 type="button"
