@@ -21,7 +21,7 @@ export default async function CriativosLayout({ children }: { children: ReactNod
         className="pb-2"
       />
       <CreativesNav showMine={canRequest} />
-      <div className="px-4 pt-5 pb-10 sm:px-6">{children}</div>
+      <div className="px-4 pt-5 pb-10 sm:px-6" data-tour="page-body">{children}</div>
     </>
   );
 }

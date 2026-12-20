@@ -36,7 +36,7 @@ export function PageHeader({
         className,
       )}
     >
-      <div className="grid min-w-0 gap-1">
+      <div className="grid min-w-0 gap-1" data-tour="page-title">
         {breadcrumbs && breadcrumbs.length > 0 && (
           // Trilha sem link não leva a lugar nenhum: no celular, só ocuparia espaço.
           <Breadcrumb className={breadcrumbs.some((c) => c.href) ? undefined : "max-md:hidden"}>
@@ -65,11 +65,11 @@ export function PageHeader({
         <h1 className="text-xl font-semibold tracking-tight wrap-break-word sm:text-2xl lg:truncate">{title}</h1>
         {description && <p className="max-w-prose text-sm text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 max-sm:*:flex-auto">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 max-sm:*:flex-auto" data-tour="page-actions">{actions}</div>}
     </header>
   );
 }
 
 export function PageBody({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("px-4 pb-8 sm:px-6", className)}>{children}</div>;
+  return <div className={cn("px-4 pb-8 sm:px-6", className)} data-tour="page-body">{children}</div>;
 }

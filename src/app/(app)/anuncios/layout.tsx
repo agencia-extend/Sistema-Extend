@@ -21,7 +21,7 @@ export default async function AnunciosLayout({ children }: { children: ReactNode
           <AdsTabs />
         </Suspense>
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 px-4 pt-5 pb-8 sm:px-6">{children}</div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 px-4 pt-5 pb-8 sm:px-6" data-tour="page-body">{children}</div>
     </>
   );
 }

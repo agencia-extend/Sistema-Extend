@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { ImageOff, Megaphone } from "lucide-react";
 import { requirePermission } from "@/lib/auth/dal";
 import { EmptyState } from "@/components/app/states";
-import { buttonVariants } from "@/components/ui/button";
 import { PERIOD_LABEL, RESULT_LABEL, parsePeriod, periodRange, type Period } from "@/domain/ads";
 import { todayKey } from "@/domain/media";
 import { formatBRL } from "@/domain/shared/money";

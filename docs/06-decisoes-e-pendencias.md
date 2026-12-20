@@ -1,5 +1,16 @@
 # 06 — Decisões e pendências
 
+## Tour guiado (19/12/2026)
+Pedido do Henrique: um passo a passo com pop-ups mostrando o que faz cada coisa.
+- **Tour geral** ("Conhecer o sistema"): abre sozinho no primeiro acesso. Mostra menu, busca (Ctrl + K), cronômetro, quem está online, notificações, a ajuda de cada tela, o menu do usuário e Configurações. Sai de novo em menu do usuário › **Rever o tour do sistema**.
+- **Tour de cada tela** (21 telas: Início, Minhas tarefas, tarefa, Clientes, cliente, Agenda, Quadros, Setores, Anúncios, Rotina do tráfego, Relatórios, Cronogramas, Publicações, Criativos, Calendário, Controle geral, Playbooks, Comercial, Atendimento, Treinamentos, Configurações): abre sozinho na primeira visita, depois do geral. A qualquer hora pelo botão **?** do topo ("Como funciona esta tela").
+- O passo cujo alvo não está na tela (o papel não vê aquilo, ou é celular/computador) é pulado; por isso o tour de cada pessoa só fala do que ela usa. Quem pula um tour não recebe outro sozinho até recarregar a página.
+- Teclado: setas andam, Esc fecha; foco no "Próximo"; tela atrás bloqueada; movimento reduzido respeitado.
+- O que foi visto fica em `profiles.preferences.tours` (sem migration; a coluna e o grant já existiam), então vale em todos os aparelhos. Texto mudou? Suba a versão no id do tour (`tarefas@2`) para ele aparecer de novo.
+- Navegador automatizado (Playwright) não abre tour sozinho, para não travar os outros testes.
+- Código: `src/features/tour/` (textos em `tours.ts`). Testes: Vitest `tours.test.ts` (5), `e2e/62-tour-guiado.spec.ts` (desktop e celular).
+- ESLint passou a ignorar `.claude/**` (worktrees velhos do Claude Code somavam 30 mil avisos falsos).
+
 ## Gestão do Google Ads como no HubSystem (06/12/2026)
 Pedido do Henrique ("faça a parte do Google Ads igual ao meu outro sistema"):
 - **Campanhas do Google:** pausar/ativar campanha, grupo e anúncio; orçamento diário e nome da campanha (o mesmo "Ajustar" da Meta; duplicar continua só na Meta, o Google não tem cópia pela API).

@@ -61,7 +61,7 @@ export function SidebarNav({
           ))}
         </div>
       ))}
-      {showSettings && <div className="mt-auto grid gap-0.5 border-t border-night-line pt-3">{item("/configuracoes", "Configurações", "settings")}</div>}
+      {showSettings && <div className="mt-auto grid gap-0.5 border-t border-night-line pt-3" data-tour="nav-settings">{item("/configuracoes", "Configurações", "settings")}</div>}
     </nav>
   );
 }

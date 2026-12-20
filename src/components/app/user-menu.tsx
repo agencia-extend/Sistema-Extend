@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { LogOut, Monitor, Moon, Sun, UserRound } from "lucide-react";
+import { Compass, LogOut, Monitor, Moon, Sun, UserRound } from "lucide-react";
+import { useTour } from "@/features/tour/components/tour-provider";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -23,6 +24,7 @@ export function initials(name: string) {
 
 export function UserMenu({ name, email, roleName }: { name: string; email: string; roleName: string }) {
   const { theme, setTheme } = useTheme();
+  const { startGeneralTour } = useTour();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -43,6 +45,9 @@ export function UserMenu({ name, email, roleName }: { name: string; email: strin
           <Link href="/configuracoes/perfil">
             <UserRound aria-hidden="true" /> Meu perfil
           </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={startGeneralTour}>
+          <Compass aria-hidden="true" /> Rever o tour do sistema
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Tema</DropdownMenuLabel>
