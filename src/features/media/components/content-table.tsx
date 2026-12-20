@@ -83,7 +83,7 @@ export function ContentTable({
   return (
     <>
       {/* Desktop: tabela */}
-      <div className="hidden overflow-x-auto rounded-xl border bg-card lg:block">
+      <div className="relative hidden overflow-x-auto rounded-xl border bg-card lg:block">
         <table className="w-full min-w-[960px] text-sm">
           <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
             <tr>

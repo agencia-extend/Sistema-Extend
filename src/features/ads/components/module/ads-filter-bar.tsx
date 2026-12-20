@@ -69,7 +69,7 @@ export function AdsFilterBar({ filters, clients, accounts, withGroup = false }: 
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {selects.map((s) => (
           <Select key={s.name} value={s.value ?? ALL} onValueChange={(v) => go({ [s.name]: v === ALL ? null : v, ...(s.name === "cliente" ? { conta: null } : {}) })}>
-            <SelectTrigger size="sm" className="w-full sm:w-52" aria-label={s.label}><SelectValue /></SelectTrigger>
+            <SelectTrigger size="sm" className="w-full min-w-0 sm:w-52" aria-label={s.label}><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>{s.all}</SelectItem>
               {s.options.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}

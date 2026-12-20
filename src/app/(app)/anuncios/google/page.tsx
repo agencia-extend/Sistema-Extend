@@ -85,13 +85,13 @@ export default async function GooglePage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <div className="grid gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
         <Suspense>
           <AdsFilterBar filters={{ ...filters, accountId: account.id }} clients={[]} accounts={google.map((a) => ({ id: a.id, name: a.clientName ? `${a.clientName} · ${a.name}` : a.name, clientId: null }))} />
         </Suspense>
         <p className="text-xs text-muted-foreground">{rangeLabel(filters.from, filters.to)} · {account.clientName ? `${account.clientName} · ` : ""}{account.name}. Consultado agora no Google Ads.</p>
       </div>
-      <nav aria-label="Visões do Google Ads" className="flex w-fit gap-1 overflow-x-auto rounded-lg bg-muted p-1">
+      <nav aria-label="Visões do Google Ads" className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg bg-muted p-1">
         {TABS.map((t) => (
           <Link key={t.key} href={`/anuncios/google?${query(t.key)}`} aria-current={tab === t.key ? "page" : undefined}
             className={cn("rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap", tab === t.key ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>

@@ -21,7 +21,7 @@ const TH = "px-2.5 py-2.5 text-right font-medium";
 export function KeywordsTable({ rows, manage = null }: { rows: KeywordRow[]; manage?: Manage }) {
   if (!rows.length) return <Empty>Nenhuma palavra-chave nesta conta (campanhas de Pesquisa com palavras-chave aparecem aqui).</Empty>;
   return (
-    <div className="overflow-x-auto rounded-xl border bg-surface">
+    <div className="relative overflow-x-auto rounded-xl border bg-surface">
       <table className="w-full text-sm" aria-label="Palavras-chave">
         <thead className="border-b bg-muted/40 text-left text-xs whitespace-nowrap text-muted-foreground">
           <tr>
@@ -70,7 +70,7 @@ export function KeywordsTable({ rows, manage = null }: { rows: KeywordRow[]; man
 export function SearchTermsTable({ rows, manage = null }: { rows: SearchTermRow[]; manage?: Manage }) {
   if (!rows.length) return <Empty>Nenhum termo de pesquisa no período. Termos aparecem quando há impressões em campanhas de Pesquisa.</Empty>;
   return (
-    <div className="overflow-x-auto rounded-xl border bg-surface">
+    <div className="relative overflow-x-auto rounded-xl border bg-surface">
       <table className="w-full text-sm" aria-label="Termos de pesquisa">
         <thead className="border-b bg-muted/40 text-left text-xs whitespace-nowrap text-muted-foreground">
           <tr>

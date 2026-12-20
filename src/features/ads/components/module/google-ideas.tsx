@@ -85,7 +85,7 @@ export function GoogleIdeas({ accountId, adGroups, canManage, seeds }: { account
               </Button>
             </div>
           )}
-          <div className="overflow-x-auto rounded-xl border bg-surface">
+          <div className="relative overflow-x-auto rounded-xl border bg-surface">
             <table className="w-full text-sm" aria-label="Ideias de palavras-chave">
               <thead className="border-b bg-muted/40 text-left text-xs whitespace-nowrap text-muted-foreground">
                 <tr>
