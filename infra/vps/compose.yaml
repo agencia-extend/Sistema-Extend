@@ -1,0 +1,66 @@
+# Produção na VPS da Extend (docs/21): WhatsApp (WAHA) com HTTPS no domínio próprio e o backup diário.
+# O sistema continua na Vercel e o banco no Supabase; aqui fica só o que precisa estar ligado o tempo todo.
+# Subir: ./setup.sh (primeira vez) ou `docker compose up -d --build`.
+name: extend
+services:
+  waha:
+    # Mesma versão testada no computador (infra/waha), digest fixo.
+    image: devlikeapro/waha@sha256:0d64cce14a922f61bb9a620474086d1f5695f2522e7e1088704e6eca3a085d0c
+    container_name: extend-waha
+    restart: unless-stopped
+    # Sem porta publicada: só o Caddy (mesma rede) fala com o WAHA.
+    expose: ["3000"]
+    environment:
+      WHATSAPP_DEFAULT_ENGINE: NOWEB
+      WAHA_API_KEY: ${WAHA_API_KEY_HASH:?Defina WAHA_API_KEY_HASH no .env}
+      WAHA_DASHBOARD_ENABLED: "false"
+      WHATSAPP_SWAGGER_ENABLED: "false"
+      WAHA_PRINT_QR: "false"
+      WAHA_RESTART_ALL_SESSIONS: "true"
+      WHATSAPP_RESTART_ALL_SESSIONS: "true"
+      WHATSAPP_FILES_FOLDER: /app/.media
+      WHATSAPP_FILES_LIFETIME: "3600"
+    volumes:
+      - waha_sessions:/app/.sessions
+      - waha_media:/app/.media
+    logging: &logs
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # HTTPS automático (Let's Encrypt) para https://$WAHA_DOMAIN → WAHA.
+  caddy:
+    image: caddy:2.8.4-alpine
+    container_name: extend-caddy
+    restart: unless-stopped
+    depends_on: [waha]
+    ports: ["80:80", "443:443"]
+    environment:
+      WAHA_DOMAIN: "${WAHA_DOMAIN:?Defina WAHA_DOMAIN no .env, por exemplo whatsapp.agenciaextend.com.br}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logs
+
+  # Backup diário às 3h30 (Brasília): banco + arquivos do Storage + sessão do WhatsApp, cópia cifrada no Drive.
+  backup:
+    build: ./backup
+    container_name: extend-backup
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      BACKUP_DIR: /backups
+      WAHA_SESSIONS_DIR: /waha-sessions
+      TZ: America/Sao_Paulo
+    volumes:
+      - backups:/backups
+      - ../../scripts:/app/scripts:ro
+      - waha_sessions:/waha-sessions:ro
+    logging: *logs
+
+volumes:
+  waha_sessions:
+  waha_media:
+  caddy_data:
+  caddy_config:
+  backups:

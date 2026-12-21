@@ -1,0 +1,9 @@
+{
+  "name": "extend-backup",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@supabase/supabase-js": "2.119.0",
+    "postgres": "4.1.0"
+  }
+}

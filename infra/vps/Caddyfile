@@ -1,0 +1,18 @@
+# HTTPS do WhatsApp da Extend. O certificado sai sozinho (Let's Encrypt) quando o DNS já aponta para a VPS.
+{$WAHA_DOMAIN} {
+	encode gzip
+	# Arquivos de mídia podem ser grandes (vídeos do Atendimento).
+	request_body {
+		max_size 100MB
+	}
+	reverse_proxy waha:3000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	log {
+		output stdout
+		format console
+	}
+}

@@ -22,14 +22,9 @@ Conferir: `GET http://127.0.0.1:3032/api/sessions` responde 401 sem `X-Api-Key` 
 
 Se a máquina desligar, o WhatsApp para de enviar até ela voltar (os contêineres sobem sozinhos com o Docker). Os alertas que não saírem nesse período ficam registrados em "Últimos envios" como falha.
 
-## Na VPS (depois)
+## Na VPS
 
-1. Instale o Docker e copie esta pasta para a VPS.
-2. Gere um `.env` novo na VPS (passo 2 acima).
-3. Não use o perfil `tunnel`. Ponha um proxy com HTTPS (Caddy ou Nginx) na frente da porta 3032, por exemplo em `https://whatsapp.agenciaextend.com.br`, e aponte o DNS na HostGator.
-4. Leve a sessão para não ler o QR Code de novo: copie o volume `extend-waha_sessions`. Ou simplesmente conecte de novo pelo QR Code.
-5. Ponha `WAHA_URL=https://whatsapp.agenciaextend.com.br` e a `WAHA_API_KEY` nova na Vercel, ou troque em **Configurações › WhatsApp › Servidor do WhatsApp**. Não precisa de deploy.
-6. Desligue o WAHA local: `docker compose --profile tunnel down`.
+A produção vai para a VPS com o kit `infra/vps` (WAHA + HTTPS + backup). Passo a passo em [docs/21-vps.md](../../docs/21-vps.md). Depois disso, este Docker local serve **só para testes**: `docker compose up -d`, sem o perfil `tunnel`. Mesmo que o túnel seja ligado por engano, o sistema recusa trocar um servidor fixo por um túnel.
 
 ## Segurança
 

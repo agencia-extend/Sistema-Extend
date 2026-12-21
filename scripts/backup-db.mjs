@@ -13,7 +13,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
 import { loadEnv } from "./env.mjs";
@@ -108,16 +108,22 @@ const stamp = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", 
 const file = `extend-${stamp}.dump`;
 let dumpOk = false;
 
+// pg_dump 17 instalado na máquina (VPS, infra/vps) dispensa o Docker; senão usa a imagem postgres:17 (computador).
+const nativePgDump = /\b17\.\d+/.test(spawnSync("pg_dump", ["--version"], { encoding: "utf8" }).stdout ?? "");
+
 if (!process.env.SUPABASE_DB_URL) fail("SUPABASE_DB_URL não está em .env.local.");
-else if (!(await dockerUp())) fail("o Docker não abriu em 5 minutos, então o banco não foi copiado.");
+else if (!nativePgDump && !(await dockerUp())) fail("o Docker não abriu em 5 minutos, então o banco não foi copiado.");
 else {
-  // A senha vai por variável de ambiente para o contêiner (não aparece na linha de comando).
-  const r = spawnSync(
-    "docker",
-    ["run", "--rm", "-e", "PGURL", "-v", `${dir}:/backup`, IMAGE,
-      "sh", "-c", `pg_dump "$PGURL" -Fc --no-owner --no-privileges -f /backup/${file}.part && mv /backup/${file}.part /backup/${file}`],
-    { env: { ...process.env, PGURL: process.env.SUPABASE_DB_URL }, encoding: "utf8" },
-  );
+  // A senha vai por variável de ambiente (PGURL), sem aparecer na linha de comando nem no log.
+  const env = { ...process.env, PGURL: process.env.SUPABASE_DB_URL };
+  const r = nativePgDump
+    ? spawnSync("sh", ["-c", `pg_dump "$PGURL" -Fc --no-owner --no-privileges -f "${join(dir, file)}.part" && mv "${join(dir, file)}.part" "${join(dir, file)}"`], { env, encoding: "utf8" })
+    : spawnSync(
+        "docker",
+        ["run", "--rm", "-e", "PGURL", "-v", `${dir}:/backup`, IMAGE,
+          "sh", "-c", `pg_dump "$PGURL" -Fc --no-owner --no-privileges -f /backup/${file}.part && mv /backup/${file}.part /backup/${file}`],
+        { env, encoding: "utf8" },
+      );
   if (r.status !== 0) fail(`pg_dump: ${hide((r.stderr || r.error?.message || "").trim().split("\n").slice(-3).join(" | "))}`);
   else {
     const size = statSync(join(dir, file)).size;
@@ -184,12 +190,16 @@ async function drive(token, url, init = {}) {
   return j;
 }
 
-if (dumpOk) {
+// BACKUP_DRIVE=0 desliga o envio (ex.: no computador, quando a VPS já manda a cópia do dia).
+if (dumpOk && process.env.BACKUP_DRIVE !== "0") {
   const bundle = join(dir, `extend-${stamp}.tar.gz`);
   try {
     const key = backupKey();
     const args = ["-czf", bundle, "-C", dir, file];
     if (existsSync(storageDir)) args.push("storage");
+    // Na VPS: a sessão do WhatsApp (evita ler o QR Code de novo se a VPS precisar ser refeita).
+    const sessions = process.env.WAHA_SESSIONS_DIR;
+    if (sessions && existsSync(sessions)) args.push("-C", dirname(sessions), basename(sessions));
     // tar do Windows (bsdtar): o do Git Bash não entende "D:\".
     const winTar = "C:\\Windows\\System32\\tar.exe";
     const tarExe = existsSync(winTar) ? winTar : "tar";

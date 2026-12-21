@@ -1,6 +1,41 @@
 # 06 — Decisões e pendências
 
+## Checklist para começar a usar em produção (21/12/2026)
+Ordem combinada com o Henrique: equipe primeiro, WhatsApp com o Jorge quando ele entrar, conexões do Google e do Facebook por último.
+
+**Fase 1 — Equipe (Henrique)**
+- [ ] Mandar nome, e-mail e função de cada pessoa; os convites saem pelo sistema (Configurações › Usuários). Ao aceitar, cada um recebe as demandas do Trello dele e o tour da função.
+- [ ] Responder: Anthony (Gaivota) e Julia Scheffer (Jalila) são da equipe ou do cliente? Madu é a Maria Barbaroto?
+- [ ] Luiz aceitar o convite já enviado.
+- [ ] No primeiro acesso, cada pessoa faz o tour e liga as notificações no celular (o tour mostra onde).
+- [ ] Compartilhar o guia de uso: https://claude.ai/artifact/TUKQn3rYdWndRkYxseBwBV
+
+**Fase 2 — WhatsApp (Jorge, quando entrar)**
+- [ ] Jorge entrar com o papel Comercial ou Administrador (os dois podem conectar). O tour dele mostra o botão.
+- [ ] Atendimento › Conectar WhatsApp › no celular: WhatsApp › Aparelhos conectados › Conectar aparelho › ler o QR Code.
+- [ ] Compilar conversas (traz o histórico).
+- [ ] Configurações › WhatsApp › Buscar grupos e ligar cada grupo ao cliente. 2 clientes já têm relatório semanal esperando grupo.
+- Requisito: o computador do Henrique ligado com o Docker aberto (abre sozinho ao entrar no Windows; os contêineres sobem sozinhos).
+
+**Fase 3 — Ajustes (Henrique)**
+- [ ] Dono da organização agencia-extend no GitHub: repositório Sistema-Extend em Private.
+- [ ] Conectar o Gmail da agência e fazer um envio real de teste.
+- [ ] Dizer de qual cliente são os cards "Panificadora - Vídeo N" do setor de edição.
+- [ ] Prospectador: decidir o teto mensal e criar a chave GOOGLE_PLACES_API_KEY (custo por uso).
+
+**Fase 4 — Google e Facebook (por último)**
+- [ ] Google Ads: conectar a MCC (código 2FA do celular de quem tem a conta), ligar as contas aos clientes e conferir os números.
+- [ ] Google Cloud: confirmar o escopo drive.file na tela de consentimento OAuth.
+- [ ] Meta: Luiz dizer de qual cliente é cada conta de anúncio.
+- [ ] Meta: permissões de publicação (pages_manage_posts, instagram_basic, instagram_content_publish) e análise do app.
+- [ ] Cada cliente conecta a própria estrutura em Cliente › Tráfego › Conexões (link para o cliente ou Conectar agora).
+
 ## Backup fora do computador, usuário de teste e repositório público (21/12/2026)
+- **Conta vitrineexpertvex@gmail.com** (segunda conta admin do Henrique) desativada a pedido dele: sessão derrubada, sem papel, sem setores, sem push, notificações e Agenda pessoal apagadas. Ficou só o registro vazio da conta (apagar de vez foi bloqueado pela permissão da sessão do Claude Code).
+- **Incidente:** ao revogar no Google o token da Agenda dessa conta (extend.gt@gmail.com), o Google cancelou a autorização inteira da conta para o app e **derrubou o Drive da agência e o Google Ads da agência** (mesma conta). As duas conexões ficaram marcadas para reconectar. **Precisa:** Configurações › Integrações, reconectar o Drive (e depois o Google Ads, na fase 4) com extend.gt@gmail.com. Até lá o backup fica só no computador. Regra: nunca revogar token do Google de uma conta que tem outras conexões; só apagar a linha.
+- **Vigia do backup** (`src/lib/backup-watch.ts`, job `backup-check`): avisa os administradores ativos se o Drive estiver desconectado ou se nenhuma cópia nova chegou em 36 h. Testado em produção (avisou do Drive desconectado). Falta agendar: migration `20261221000100_vigia_backup.sql` (um `cron.schedule` diário), **esperando o aval do Henrique**.
+- **VPS pronta para subir:** kit `infra/vps` e guia `docs/21-vps.md`. Testado no Docker local: HTTPS do WhatsApp (401 sem chave, 200 com chave, HTTP redireciona) e backup dentro do contêiner com pg_dump 17 nativo. O sistema recusa que um túnel troque um servidor fixo (409). O Docker do computador fica só para testes.
+- **Tour do Comercial e do Admin:** o capítulo do Atendimento começa por "Ligue o WhatsApp da agência" enquanto o número não está conectado (para o Jorge).
 - **Backup** no computador e cifrado no Drive da agência, com restauração testada: ver "Backup diário" abaixo.
 - **Usuário de teste** (`teste@agenciaextend.com.br`) ganhou demandas só dele, sem tirar nada da equipe: cliente **"Teste do sistema (não é cliente)"** (valores zerados, fora do faturamento), criado pelo próprio usuário de teste pelas funções do sistema (fechamento → equipe → ficha → ativação). O sistema gerou 6 demandas de produção (2 vídeos, 2 artes, 2 posts), e o "Quadro de testes" tem 7 demandas (atrasada, de hoje, amanhã, revisão, aprovação, sem prazo, semanal com repetição). Os avisos que esse cadastro mandou para a equipe foram apagados (nenhum push saiu).
 - **Repositório `agencia-extend/Sistema-Extend` está público.** O código não tem senha (segredos só em variáveis), mas não deve ficar aberto. A conta do Henrique no GitHub não é administradora: quem for dono da organização precisa ir em Settings › General › Danger Zone › Change visibility › Private.

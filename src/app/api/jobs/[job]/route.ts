@@ -10,6 +10,7 @@ import { runPublisher } from "@/lib/social/publisher";
 import { runWhatsappImports } from "@/lib/whatsapp/history";
 import { runCadenceSends } from "@/lib/crm/cadence-runner";
 import { pullAllCalendars } from "@/lib/integrations/calendar-sync";
+import { checkBackups } from "@/lib/backup-watch";
 
 // Relógio do banco: pg_cron → pg_net → POST /api/jobs/<job> com "Authorization: Bearer <JOBS_TOKEN>".
 export const dynamic = "force-dynamic";
@@ -53,6 +54,8 @@ const JOBS: Record<string, () => Promise<unknown>> = {
   "cadence-send": () => runCadenceSends(),
   // Agenda com o Google: o que mudou na agenda de quem conectou (a cada 15 minutos).
   "agenda-google": () => pullAllCalendars(45_000),
+  // Vigia do backup: avisa os administradores se nenhuma cópia nova chegou ao Drive em 36 h.
+  "backup-check": checkBackups,
 };
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ job: string }> }) {

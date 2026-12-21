@@ -12,6 +12,15 @@ export const dynamic = "force-dynamic";
 
 const MAX_SKEW_MS = 5 * 60_000;
 
+/** Endereço do túnel rápido da Cloudflare (muda a cada reinício). Qualquer outro é um servidor fixo. */
+function isTunnelUrl(url: string) {
+  try {
+    return new URL(url).hostname.endsWith(".trycloudflare.com");
+  } catch {
+    return false;
+  }
+}
+
 function validSignature(raw: string, header: string | null, key: string) {
   if (!header) return false;
   const expected = Buffer.from(createHmac("sha256", key).update(raw, "utf8").digest("hex"));
@@ -47,6 +56,10 @@ export async function POST(request: NextRequest) {
   if (!org) return NextResponse.json({ error: "sem organização" }, { status: 500 });
   const current = await getWhatsapp(org.id);
   if (current && current.base_url === url && wahaConn(current).key === key) return NextResponse.json({ ok: true, changed: false });
+  // Servidor fixo (VPS, docs/21): um túnel de teste ligado em outra máquina nunca toma o lugar dele.
+  if (current?.base_url && !isTunnelUrl(current.base_url)) {
+    return NextResponse.json({ error: "o sistema usa um servidor fixo do WhatsApp; o túnel não troca o endereço" }, { status: 409 });
+  }
   await saveServer(org.id, url, key, null);
   return NextResponse.json({ ok: true, changed: true });
 }

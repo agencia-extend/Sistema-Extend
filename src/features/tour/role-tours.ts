@@ -159,6 +159,8 @@ const C: Record<string, TourStep[]> = {
     { path: "/comercial", target: BODY, title: "Registre cada contato", body: "Abra o lead para registrar ligações e mensagens, criar a proposta e, quando fechar, Registrar fechamento: o cliente entra em onboarding e a equipe é avisada." },
   ],
   atendimento: [
+    // Só aparece enquanto o número não está ligado e para quem pode conectar (o botão não existe para os outros).
+    { path: "/atendimento", target: "text:Conectar WhatsApp | text:Gerar outro QR Code", title: "Ligue o WhatsApp da agência", body: "Ao terminar o tour, toque em Conectar WhatsApp e, no celular do número da Extend, abra o WhatsApp › Aparelhos conectados › Conectar aparelho e leia o QR Code. Depois, Compilar conversas traz o histórico e, em Configurações › WhatsApp, Buscar grupos liga cada grupo ao cliente." },
     { path: "/atendimento", target: 'aside[aria-label="Lista de conversas"]', title: "O WhatsApp da agência no sistema", body: "As mensagens do número da Extend chegam aqui. Toque numa conversa para responder, assumir ou transformar o contato em lead." },
     { path: "/atendimento", target: 'nav[aria-label="Abas do atendimento"]', title: "Abertas, aguardando e Radar", body: "O Radar mostra quem está esperando resposta há mais tempo. Responda esses primeiro." },
   ],
