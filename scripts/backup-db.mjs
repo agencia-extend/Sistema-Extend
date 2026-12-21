@@ -71,7 +71,7 @@ async function alertAdmins() {
       select p.id, p.organization_id from public.profiles p
       join public.user_roles ur on ur.user_id = p.id join public.roles r on r.id = ur.role_id
       join auth.users u on u.id = p.id
-      where r.key = 'admin' and u.email not like '%.test' and lower(u.email) <> ${test}`;
+      where r.key = 'admin' and p.is_active and u.email not like '%.test' and lower(u.email) <> ${test}`;
     const day = new Date().toISOString().slice(0, 10);
     for (const a of admins) {
       await sql`insert into public.notifications (organization_id, user_id, kind, title, body, href, dedupe_key)
