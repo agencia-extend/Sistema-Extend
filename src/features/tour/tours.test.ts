@@ -72,8 +72,24 @@ describe("tour da função", () => {
     const editor = { "tasks.read": "own", "calendar.read": "own", "clients.read": "clients", "creatives.produce": "own" } as PermissionMap;
     const tour = buildRoleTour(["editor_video"], editor);
     const paths = new Set(tour.steps.flatMap((s) => (s.path ? [s.path] : [])));
-    expect([...paths].sort()).toEqual(["/agenda", "/configuracoes/notificacoes", "/criativos", "/inicio", "/tarefas"]);
+    // O roteiro da edição e, depois, o resto que ela abre (Clientes, Quadros); nada de Anúncios ou Comercial.
+    expect([...paths].sort()).toEqual(["/agenda", "/clientes", "/configuracoes/notificacoes", "/criativos", "/inicio", "/quadros", "/tarefas"]);
+    const order = tour.steps.flatMap((s) => (s.path ? [s.path] : []));
+    expect(order.indexOf("/tarefas")).toBeLessThan(order.indexOf("/clientes"));
     expect(tour.steps.at(-1)?.title).toBe("Seu dia na edição");
+  });
+
+  it("o tour passa por toda tela do menu que a pessoa abre (o sistema inteiro)", () => {
+    for (const key of ROLE_KEYS) {
+      const tour = buildRoleTour([key], all);
+      const paths = new Set(tour.steps.flatMap((s) => (s.path ? [s.path] : [])));
+      const menu = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href));
+      expect(menu.filter((h) => !paths.has(h)), key).toEqual([]);
+      // Cada tela aparece num trecho só (não volta para uma tela já vista).
+      const order = tour.steps.flatMap((s) => (s.path ? [s.path] : []));
+      const runs = order.filter((p, i) => p !== order[i - 1]);
+      expect(new Set(runs).size, key).toBe(runs.length);
+    }
   });
 
   it("cada papel tem um roteiro diferente, que começa nas boas-vindas", () => {
@@ -95,11 +111,11 @@ describe("tour da função", () => {
   });
 
   it("o id muda com o papel (papel novo, tour novo) e é aceito na gravação", () => {
-    expect(roleTourId(["gestor_trafego"])).toBe("funcao@1:gestor_trafego");
-    expect(roleTourId(["designer", "admin", "inventado"])).toBe("funcao@1:admin+designer");
-    expect(isRoleTourId("funcao@1:admin+designer")).toBe(true);
-    expect(isRoleTourId("funcao@1:hacker")).toBe(false);
-    expect(isKnownTourId("funcao@1:comercial")).toBe(true);
+    expect(roleTourId(["gestor_trafego"])).toBe("funcao@2:gestor_trafego");
+    expect(roleTourId(["designer", "admin", "inventado"])).toBe("funcao@2:admin+designer");
+    expect(isRoleTourId("funcao@2:admin+designer")).toBe(true);
+    expect(isRoleTourId("funcao@2:hacker")).toBe(false);
+    expect(isKnownTourId("funcao@2:comercial")).toBe(true);
     expect(isKnownTourId("tarefas@2")).toBe(true);
     expect(isKnownTourId("inventado@1")).toBe(false);
   });

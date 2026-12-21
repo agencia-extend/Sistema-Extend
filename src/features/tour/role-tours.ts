@@ -9,7 +9,7 @@ import { ACTIONS, BODY, HEADER, type Tour, type TourStep } from "./types";
  *
  * Mudou o texto? Suba a versão (funcao@2) para todos verem de novo.
  */
-export const ROLE_TOUR_VERSION = "funcao@1";
+export const ROLE_TOUR_VERSION = "funcao@2";
 
 export const ROLE_KEYS = [
   "admin",
@@ -232,13 +232,36 @@ export function isRoleTourId(id: string): boolean {
   return rest === "sem-papel" || rest.split("+").every(isRoleKey);
 }
 
+/** Capítulos que completam uma tela já vista (botões de gestão), não uma tela nova. */
+const ADD_ONS = new Set(["inicioGestao", "tarefasGestao", "clientesGestao"]);
+
 /** Monta o tour da função para os papéis e permissões da pessoa. */
 export function buildRoleTour(roleKeys: readonly string[], permissions: PermissionMap): Tour {
   const roles = ROLE_KEYS.filter((k) => roleKeys.includes(k));
   // Na ordem do roteiro do primeiro papel; os capítulos dos outros papéis entram depois, sem repetir.
-  const merged = [...new Set(roles.flatMap((r) => ROLE_CHAPTERS[r]))];
+  const merged = [...new Set(roles.flatMap((r) => ROLE_CHAPTERS[r]))].filter((c) => c !== "notificacoes");
+  // Depois do roteiro da função, o resto do sistema que a pessoa abre: cada tela uma vez só. Os complementos (Operacional,
+  // Nova demanda, Novo fechamento) entram mesmo com a tela já vista; cada passo some sozinho se o botão não existir.
+  const opens = (c: string) => C[c].some((s) => s.path && canOpen(s.path, permissions));
+  const pathsOf = (c: string) => C[c].flatMap((s) => (s.path ? [s.path] : []));
+  const covered = new Set(merged.flatMap(pathsOf));
+  // Quem pede criativo vê o capítulo de pedir; quem produz, o de produzir.
+  const pool = Object.keys(C).filter((c) => c !== "notificacoes" && !merged.includes(c));
+  if (permissions["creatives.request.create"]) pool.sort((a, b) => (a === "criativosPedir" ? -1 : b === "criativosPedir" ? 1 : 0));
+  const rest: string[] = [];
+  for (const c of pool) {
+    if (!opens(c)) continue;
+    if (!ADD_ONS.has(c) && pathsOf(c).every((p) => covered.has(p))) continue;
+    rest.push(c);
+    pathsOf(c).forEach((p) => covered.add(p));
+  }
+  // Cada tela num trecho só: capítulo da mesma tela fica junto do primeiro (o tour não volta para uma tela já vista).
+  const all = [...merged, ...rest];
+  const firstPath = (c: string) => pathsOf(c)[0] ?? "";
+  const seenPaths = [...new Set(all.map(firstPath))];
+  const grouped = all.map((c, i) => ({ c, i })).sort((a, b) => seenPaths.indexOf(firstPath(a.c)) - seenPaths.indexOf(firstPath(b.c)) || a.i - b.i).map((x) => x.c);
   // Ligar o aviso no celular fecha o tour, mesmo com dois papéis.
-  const ordered = [...merged.filter((c) => c !== "notificacoes"), ...merged.filter((c) => c === "notificacoes")];
+  const ordered = [...grouped, "notificacoes"];
   const steps = ordered.flatMap((c) => C[c]).filter((s) => !s.path || canOpen(s.path, permissions));
   const first = roles[0];
   return {
@@ -247,7 +270,7 @@ export function buildRoleTour(roleKeys: readonly string[], permissions: Permissi
     steps: [
       {
         title: "Boas-vindas ao Sistema Extend",
-        body: "Este tour mostra o seu trabalho, tela por tela: o sistema vai abrindo cada uma para você. Leva uns dois minutos. Use as setas do teclado ou os botões abaixo, e pule quando quiser.",
+        body: "Primeiro o seu trabalho, depois o resto do sistema que você usa, tela por tela: o sistema vai abrindo cada uma para você. Use as setas do teclado ou os botões abaixo e pule quando quiser; dá para rever depois pelo seu menu.",
       },
       ...INTRO,
       ...steps,

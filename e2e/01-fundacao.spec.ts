@@ -127,4 +127,6 @@ test("4, 6, 7, 8, 9. admin: exceção, ver como, notificação, desativar e audi
 test.afterAll(async () => {
   if (!configured || !editorId) return;
   await admin.auth.admin.deleteUser(editorId);
+  // O convite também é registro temporário do teste (banco único): sai junto.
+  await admin.from("invitations").delete().eq("email", editorEmail);
 });

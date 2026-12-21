@@ -59,13 +59,21 @@ async function walk(page: Page) {
       break;
     }
     await next.click();
-    // Ou mostra o próximo passo, ou terminou. "Abrindo a próxima tela…" é o tour indo para outra tela: espera.
+    // Próximo passo = balão de novo com outro título. Fim = nem balão nem "Abrindo a próxima tela…" por 1,5 s seguidos
+    // (checar os dois uma vez só confunde o instante da troca de tela com o fim do tour).
+    let ended = false;
+    const quiet = async () => !(await card.isVisible()) && !(await page.getByText("Abrindo a próxima tela…").isVisible());
     await expect(async () => {
-      expect(await page.getByText("Abrindo a próxima tela…").isVisible()).toBe(false);
-      const open = await card.isVisible();
-      if (open) expect((await card.getByRole("heading").innerText()).trim()).not.toBe(visited.at(-1)!.title);
-    }).toPass({ timeout: 20_000 });
-    if (!(await card.isVisible())) break;
+      if (await card.isVisible()) {
+        expect((await card.getByRole("heading").innerText()).trim()).not.toBe(visited.at(-1)!.title);
+        return;
+      }
+      expect(await quiet()).toBe(true);
+      await page.waitForTimeout(1_500);
+      expect(await quiet()).toBe(true);
+      ended = true;
+    }).toPass({ timeout: 30_000 });
+    if (ended) break;
   }
   await expect(card).toBeHidden();
   return visited;
@@ -106,7 +114,7 @@ for (const role of Object.keys(EXPECTED)) {
     expect(paths).not.toContain("/sem-acesso");
 
     // Gravou o tour da função e o das telas visitadas (não abrem sozinhos depois).
-    await expect.poll(seen).toContain(`funcao@1:${role}`);
+    await expect.poll(seen).toContain(`funcao@2:${role}`);
     expect(await seen()).toContain("inicio@2");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   });

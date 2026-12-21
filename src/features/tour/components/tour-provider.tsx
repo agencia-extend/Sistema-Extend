@@ -51,26 +51,34 @@ export function TourProvider({ initialSeen, roleTour, children }: { initialSeen:
       const token = ++run.current;
       for (let i = from; i >= 0 && i < tour.steps.length; i += dir) {
         const step = tour.steps[i];
-        if (step.path && path.current !== step.path) {
+        const navigating = Boolean(step.path && path.current !== step.path);
+        if (navigating) {
           setLoading(true);
-          expected.current = step.path;
-          router.push(step.path);
+          expected.current = step.path!;
+          router.push(step.path!);
         }
-        // Passo da mesma tela: ela já carregou, então espera pouco (seção que demora um pouco a aparecer).
-        const deadline = Date.now() + (step.path ? WAIT_MS : 800);
+        // Até 8 s para a tela nova chegar; depois que chega, até 2 s para as partes que carregam por último. Passo da
+        // mesma tela: ela já está pronta, então o alvo que falta (lista vazia, botão do outro aparelho) é pulado logo.
+        const navDeadline = Date.now() + WAIT_MS;
+        let targetDeadline = navigating ? 0 : Date.now() + 350;
         let el: HTMLElement | null = null;
-        while (Date.now() < deadline) {
+        while (true) {
           if (token !== run.current) return "cancel"; // outro clique já mandou para outro passo
           const onPage = !step.path || path.current === step.path;
+          if (onPage && !targetDeadline) targetDeadline = Date.now() + 2000;
           el = onPage && step.target ? findTarget(step.target) : null;
           if (onPage && (!step.target || el)) break;
-          await new Promise((r) => setTimeout(r, 120));
+          if (Date.now() > (onPage ? targetDeadline : navDeadline)) break;
+          await new Promise((r) => setTimeout(r, 80));
         }
         if (token !== run.current) return "cancel";
         const onPage = !step.path || path.current === step.path;
         if (onPage && (!step.target || el)) {
           setLoading(false);
           setActive({ tour, index: i, el });
+          // Enquanto a pessoa lê, a próxima tela já vai carregando: a troca fica quase instantânea.
+          const next = tour.steps.slice(i + 1).find((s) => s.path && s.path !== path.current)?.path;
+          if (next) router.prefetch(next);
           return "shown";
         }
         // Alvo não apareceu (lista vazia, papel sem aquilo): segue para o próximo.
