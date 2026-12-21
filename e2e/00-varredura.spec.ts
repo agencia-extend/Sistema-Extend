@@ -30,6 +30,22 @@ const SETTINGS = [
   "/configuracoes/integracoes", "/configuracoes/acesso-contas", "/configuracoes/nomenclatura", "/configuracoes/relatorios", "/configuracoes/whatsapp", "/configuracoes/auditoria", "/configuracoes/privacidade",
 ];
 const users: string[] = [];
+
+// Sobras de uma rodada interrompida (processo encerrado antes do fim): apaga usuários da varredura com mais de 1 hora.
+test.beforeAll(async () => {
+  if (!configured) return;
+  const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
+  const old = Date.now() - 3_600_000;
+  for (const u of data?.users ?? []) {
+    if (/^varredura..*@extend.test$/.test(u.email ?? "") && Date.parse(u.created_at) < old) await admin.auth.admin.deleteUser(u.id);
+  }
+});
+
+// Cada teste apaga o próprio usuário ao terminar (passando ou falhando), sem esperar o fim da rodada.
+test.afterEach(async () => {
+  if (!configured) return;
+  while (users.length) await admin.auth.admin.deleteUser(users.pop()!);
+});
 const timings: { role: string; path: string; ms: number }[] = [];
 
 async function login(page: Page, email: string) {
@@ -150,7 +166,6 @@ for (const role of ROLES) {
 
 test.afterAll(async () => {
   if (!configured) return;
-  for (const id of users) await admin.auth.admin.deleteUser(id);
   if (timings.length) {
     const dir = process.env.VARREDURA_DIR ?? "test-results";
     mkdirSync(dir, { recursive: true });
