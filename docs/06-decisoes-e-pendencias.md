@@ -24,10 +24,11 @@ Ordem combinada com o Henrique: equipe primeiro, WhatsApp com o Jorge quando ele
 - [ ] Prospectador: decidir o teto mensal e criar a chave GOOGLE_PLACES_API_KEY (custo por uso).
 
 **Fase 4 — Google e Facebook (por último)**
-- [ ] Google Ads: conectar a MCC (código 2FA do celular de quem tem a conta), ligar as contas aos clientes e conferir os números.
+- [x] Google Ads: MCC reconectada em 21/12 (extend.gt@gmail.com); sincronização ok, Gaivota com números.
 - [ ] Google Cloud: confirmar o escopo drive.file na tela de consentimento OAuth.
 - [ ] Meta: Luiz dizer de qual cliente é cada conta de anúncio.
-- [ ] Meta: permissões de publicação (pages_manage_posts, instagram_basic, instagram_content_publish) e análise do app.
+- [x] Meta: app "Sistema Extend" (1191127026573127) é do portfólio verificado; casos de uso "Gerenciar tudo na sua Página" e "Gerenciar mensagens e conteúdo no Instagram" adicionados; token novo do usuário do sistema (nunca vence) com as 8 permissões, inclusive publicação (21/12). Publica nas páginas e Instagrams da própria Extend (Agência Extend, Gastrô).
+- [ ] Meta: análise do app (acesso avançado) para publicar e gerenciar anúncios nos ativos dos clientes (textos e vídeos em docs/11, fase 4).
 - [ ] Cada cliente conecta a própria estrutura em Cliente › Tráfego › Conexões (link para o cliente ou Conectar agora).
 
 ## Backup fora do computador, usuário de teste e repositório público (21/12/2026)
