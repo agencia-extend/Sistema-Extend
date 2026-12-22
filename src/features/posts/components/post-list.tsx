@@ -51,7 +51,7 @@ export function PostList({ rows, showClient = false, canManage }: { rows: PostRo
             {p.error && p.status === "erro" && <p className="text-xs break-words text-danger">{p.error}</p>}
           </div>
           <div className="col-span-full flex flex-wrap items-center gap-2 sm:col-span-1 sm:justify-end">
-            {p.permalink && (
+            {p.permalink && p.status !== "excluido" && (
               <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
                 Ver publicação <ExternalLink className="size-3.5" aria-hidden="true" /><span className="sr-only"> (abre em nova aba)</span>
               </a>
