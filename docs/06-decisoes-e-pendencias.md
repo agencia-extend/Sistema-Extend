@@ -28,8 +28,15 @@ Ordem combinada com o Henrique: equipe primeiro, WhatsApp com o Jorge quando ele
 - [ ] Google Cloud: confirmar o escopo drive.file na tela de consentimento OAuth.
 - [ ] Meta: Luiz dizer de qual cliente é cada conta de anúncio.
 - [x] Meta: app "Sistema Extend" (1191127026573127) é do portfólio verificado; casos de uso "Gerenciar tudo na sua Página" e "Gerenciar mensagens e conteúdo no Instagram" adicionados; token novo do usuário do sistema (nunca vence) com as 8 permissões, inclusive publicação (21/12). Publica nas páginas e Instagrams da própria Extend (Agência Extend, Gastrô).
-- [ ] Meta: análise do app (acesso avançado) para publicar e gerenciar anúncios nos ativos dos clientes (textos e vídeos em docs/11, fase 4).
+- [ ] Meta: análise do app (acesso avançado) para publicar e gerenciar anúncios nos ativos dos clientes (textos e vídeos em docs/11, fase 4). Pedido montado em 21/12 com 11 permissões (descrições, tratamento de dados e instruções prontos); faltam os vídeos e incluir `instagram_manage_contents` (excluir post no Instagram dos clientes). Testes feitos na página de teste "Testeextend" / @test.essistema, ligada ao cliente "Teste do sistema (não é cliente)".
 - [ ] Cada cliente conecta a própria estrutura em Cliente › Tráfego › Conexões (link para o cliente ou Conectar agora).
+
+## Publicações: próximas e excluir da rede (22/12/2026)
+- Pedido do Henrique: ver o que está programado e excluir o que já saiu.
+- **Próximas publicações** no topo do estúdio (agendado e publicando, de qualquer mês), com Reagendar e Cancelar.
+- **Excluir** em posts publicados (não Stories, que somem em 24 h): o servidor apaga na Meta (Facebook com o token da página, `pages_manage_posts`; Instagram com `instagram_manage_contents`) e o banco marca `excluido`, com quem e quando (`deleted_by`, `deleted_at`), tira o link do conteúdo do cronograma, registra `post_deleted` e avisa quem programou. Post que já não existe na Meta conta como excluído.
+- Migration `20261222000100_excluir_publicacao.sql` (aprovada), teste `65_excluir_publicacao.test.sql` (10/10). Testado em produção com Playwright na página de teste: Facebook e Instagram apagados de verdade.
+- Nos clientes, excluir no Instagram depende de `instagram_manage_contents` aprovada na análise do app.
 
 ## Backup fora do computador, usuário de teste e repositório público (21/12/2026)
 - **Conta vitrineexpertvex@gmail.com** (segunda conta admin do Henrique) desativada a pedido dele: sessão derrubada, sem papel, sem setores, sem push, notificações e Agenda pessoal apagadas. Ficou só o registro vazio da conta (apagar de vez foi bloqueado pela permissão da sessão do Claude Code).
