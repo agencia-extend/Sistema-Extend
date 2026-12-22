@@ -75,6 +75,7 @@ export function PolicyContent({ c }: { c: Controller }) {
         <List>
           <li><strong>Supabase</strong>: banco de dados, login e arquivos.</li>
           <li><strong>Vercel</strong>: hospedagem do sistema (servidores nos Estados Unidos, ao lado do banco de dados).</li>
+          <li><strong>Google Drive da agência</strong>: guarda a cópia de segurança diária do banco de dados e dos arquivos, cifrada (AES-256) antes de sair do servidor; o Google não consegue ler o conteúdo.</li>
           <li><strong>Titan (contratado pela HostGator)</strong>: envio dos e-mails do sistema.</li>
           <li><strong>Serviços de aviso dos navegadores</strong> (Google, Apple, Mozilla, Microsoft): entregam o aviso no seu aparelho, com o título e o texto do aviso.</li>
           <li><strong>Meta (Facebook e Instagram) e Google (Google Ads, Google Agenda e Google Drive)</strong>: só quando a agência ou você conecta essas contas ao sistema; o que é lido e enviado está no item 5.</li>

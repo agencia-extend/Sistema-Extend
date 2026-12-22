@@ -78,6 +78,14 @@ export async function listPosts(range: { from: string; to: string }): Promise<Po
   return toRows((data ?? []) as unknown as Raw[]);
 }
 
+/** O que ainda vai sair (agendado ou publicando), de qualquer mês, na ordem. */
+export async function listUpcoming(): Promise<PostRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("post_schedules").select(SELECT).in("status", ["agendado", "publicando"]).order("scheduled_at").limit(100);
+  if (error) throw error;
+  return toRows((data ?? []) as unknown as Raw[]);
+}
+
 export type PublishTarget = { profileId: string; platform: SocialPlatform; label: string; missing: string[] };
 
 /** Perfis do cliente onde dá (ou ainda não dá) para publicar. */

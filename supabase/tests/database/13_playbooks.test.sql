@@ -35,13 +35,13 @@ select throws_ok($$select public.apply_playbook('00000000-0000-4000-ae20-0000000
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-ae00-000000000002","role":"authenticated"}';
 create temp table t_run (id uuid) on commit drop;
 grant all on t_run to authenticated;
-insert into t_run select public.apply_playbook('00000000-0000-4000-ae20-000000000001', '00000000-0000-4000-ae10-000000000001', '2026-11-13');
+insert into t_run select public.apply_playbook('00000000-0000-4000-ae20-000000000001', '00000000-0000-4000-ae10-000000000001', '2037-11-13');
 
 reset role;
 select is((select count(*)::int from public.tasks where playbook_run_id = (select id from t_run)), 3, 'cria uma demanda por etapa');
-select is((select (due_at at time zone 'America/Sao_Paulo')::date from public.tasks where playbook_run_id = (select id from t_run) and title = 'Configurar pixel'), '2026-11-17'::date, 'prazo em dias úteis');
+select is((select (due_at at time zone 'America/Sao_Paulo')::date from public.tasks where playbook_run_id = (select id from t_run) and title = 'Configurar pixel'), '2037-11-17'::date, 'prazo em dias úteis');
 select is((select assignee_id from public.tasks where playbook_run_id = (select id from t_run) and title = 'Subir campanha'), '00000000-0000-4000-ae00-000000000002'::uuid, 'responsável é a pessoa do setor no cliente');
-select is((select string_agg(title || '@' || due_on, ',' order by position) from public.run_milestones where run_id = (select id from t_run)), 'Planejamento@2026-11-17,No ar@2026-11-23', 'marcos com a data da última demanda (20/11 é feriado)');
+select is((select string_agg(title || '@' || due_on, ',' order by position) from public.run_milestones where run_id = (select id from t_run)), 'Planejamento@2037-11-17,No ar@2037-11-23', 'marcos com a data da última demanda (20/11 é feriado)');
 select ok(exists (select 1 from public.client_timeline where client_id = '00000000-0000-4000-ae10-000000000001' and title like 'Playbook aplicado: Lançamento de campanha%'), 'vai para a linha do tempo');
 
 -- Concluir as duas demandas do marco fecha o marco; reabrir uma reabre.

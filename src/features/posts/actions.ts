@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { defineAction, must } from "@/lib/actions";
-import { ok } from "@/domain/shared/result";
+import { fail, ok } from "@/domain/shared/result";
+import { deleteOnMeta } from "@/lib/social/delete-post";
 import { createClient } from "@/lib/supabase/server";
 import { postIdSchema, reschedulePostSchema, schedulePostSchema } from "./schemas";
 
@@ -43,4 +44,17 @@ export const reschedulePost = defineAction({ schema: reschedulePostSchema, permi
   must(await supabase.rpc("reschedule_post", { p_id: id, p_at: at }));
   refresh();
   return ok(null, "Publicação reagendada.");
+});
+
+/** Apaga da rede (Facebook ou Instagram) um post que o sistema publicou e marca como excluído. */
+export const deletePublishedPost = defineAction({ schema: postIdSchema, permission: "content.publish" }, async ({ id }) => {
+  const supabase = await createClient();
+  const rows = must(await supabase.rpc("post_for_delete", { p_id: id }));
+  const post = rows[0];
+  if (!post) return fail("not_found", "Publicação não encontrada.");
+  const meta = await deleteOnMeta(post.profile_id, post.external_id);
+  if (!meta.ok) return fail("business_rule", meta.message);
+  must(await supabase.rpc("mark_post_deleted", { p_id: id }));
+  refresh();
+  return ok(null, "Publicação excluída da rede.");
 });

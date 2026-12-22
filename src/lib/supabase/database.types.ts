@@ -2309,14 +2309,14 @@ isOneToOne: false
                   ]
                 },"post_schedules": {
                   Row: {
-                    "attempts": number,"caption": string,"client_id": string,"container_id": string | null,"created_at": string,"created_by": string | null,"error": string | null,"external_id": string | null,"format": string,"id": string,"images": (string)[],"organization_id": string,"permalink": string | null,"profile_id": string,"published_at": string | null,"scheduled_at": string,"status": string,"task_id": string | null,"updated_at": string,"video_drive_id": string | null,"video_path": string | null
+                    "attempts": number,"caption": string,"client_id": string,"container_id": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"error": string | null,"external_id": string | null,"format": string,"id": string,"images": (string)[],"organization_id": string,"permalink": string | null,"profile_id": string,"published_at": string | null,"scheduled_at": string,"status": string,"task_id": string | null,"updated_at": string,"video_drive_id": string | null,"video_path": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"caption"?: string,"client_id": string,"container_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"error"?: string | null,"external_id"?: string | null,"format": string,"id"?: string,"images"?: (string)[],"organization_id": string,"permalink"?: string | null,"profile_id": string,"published_at"?: string | null,"scheduled_at": string,"status"?: string,"task_id"?: string | null,"updated_at"?: string,"video_drive_id"?: string | null,"video_path"?: string | null
+                    "attempts"?: number,"caption"?: string,"client_id": string,"container_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"error"?: string | null,"external_id"?: string | null,"format": string,"id"?: string,"images"?: (string)[],"organization_id": string,"permalink"?: string | null,"profile_id": string,"published_at"?: string | null,"scheduled_at": string,"status"?: string,"task_id"?: string | null,"updated_at"?: string,"video_drive_id"?: string | null,"video_path"?: string | null
                   }
                   Update: {
-                    "attempts"?: number,"caption"?: string,"client_id"?: string,"container_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"error"?: string | null,"external_id"?: string | null,"format"?: string,"id"?: string,"images"?: (string)[],"organization_id"?: string,"permalink"?: string | null,"profile_id"?: string,"published_at"?: string | null,"scheduled_at"?: string,"status"?: string,"task_id"?: string | null,"updated_at"?: string,"video_drive_id"?: string | null,"video_path"?: string | null
+                    "attempts"?: number,"caption"?: string,"client_id"?: string,"container_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"error"?: string | null,"external_id"?: string | null,"format"?: string,"id"?: string,"images"?: (string)[],"organization_id"?: string,"permalink"?: string | null,"profile_id"?: string,"published_at"?: string | null,"scheduled_at"?: string,"status"?: string,"task_id"?: string | null,"updated_at"?: string,"video_drive_id"?: string | null,"video_path"?: string | null
                   }
                   Relationships: [
                     {
@@ -2328,6 +2328,12 @@ isOneToOne: false
     },{
       foreignKeyName: "post_schedules_created_by_fkey"
       columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "post_schedules_deleted_by_fkey"
+      columns: ["deleted_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -4385,6 +4391,9 @@ isOneToOne: false
 "mark_conversation_read":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"mark_post_deleted":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "mark_prospect_places":
 { Args: { "p_import": string,"p_places": Json }; Returns: number
                            },
@@ -4452,6 +4461,11 @@ isOneToOne: false
                            },
 "portal_strategy":
 { Args: { "p_client": string }; Returns: Json
+                           },
+"post_for_delete":
+{ Args: { "p_id": string }; Returns: {
+              "external_id": string,"format": string,"profile_id": string
+            }[]
                            },
 "proposal_viewed":
 { Args: { "p_ip": string,"p_token": string,"p_user_agent": string }; Returns: string

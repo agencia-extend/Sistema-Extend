@@ -5,8 +5,21 @@ export type PostFormat = (typeof POST_FORMATS)[number];
 export const POST_FORMAT_LABEL: Record<PostFormat, string> = { feed: "Feed (foto ou carrossel)", reels: "Reels", video: "Vídeo", stories: "Stories" };
 export const POST_FORMAT_SHORT: Record<PostFormat, string> = { feed: "Feed", reels: "Reels", video: "Vídeo", stories: "Stories" };
 
-export type PostStatus = "agendado" | "publicando" | "publicado" | "erro" | "cancelado";
-export const POST_STATUS_LABEL: Record<PostStatus, string> = { agendado: "Agendado", publicando: "Publicando", publicado: "Publicado", erro: "Não publicou", cancelado: "Cancelado" };
+export type PostStatus = "agendado" | "publicando" | "publicado" | "erro" | "cancelado" | "excluido";
+export const POST_STATUS_LABEL: Record<PostStatus, string> = { agendado: "Agendado", publicando: "Publicando", publicado: "Publicado", erro: "Não publicou", cancelado: "Cancelado", excluido: "Excluído" };
+
+/** Dá para apagar da rede pelo sistema: já saiu e não é Stories (Stories somem sozinhos em 24 h). */
+export const canDeletePost = (p: { status: PostStatus; format: PostFormat }) => p.status === "publicado" && p.format !== "stories";
+
+/** Erro da Meta ao excluir. Post que já não existe lá (apagado à mão) conta como excluído. */
+export function deleteErrorMessage(code: number | undefined, subcode: number | undefined, detail: string | undefined): { gone: boolean; message: string } {
+  if (code === 100 && (subcode === 33 || /does not exist|não existe/i.test(detail ?? ""))) return { gone: true, message: "" };
+  if (code === 190) return { gone: false, message: "O acesso à Meta expirou. Reconecte em Configurações › Integrações e tente de novo." };
+  if (code === 10 || (code !== undefined && code >= 200 && code < 300))
+    return { gone: false, message: "A conexão da Meta não tem permissão para excluir neste perfil. Inclua a permissão (pages_manage_posts no Facebook, instagram_manage_contents no Instagram) e tente de novo." };
+  if (code === 4 || code === 17 || code === 32 || code === 613) return { gone: false, message: "A Meta limitou as chamadas agora. Tente de novo em alguns minutos." };
+  return { gone: false, message: detail ? `A Meta não excluiu: ${detail}`.slice(0, 480) : "A Meta não excluiu a publicação. Tente de novo." };
+}
 
 export const MAX_IMAGES = 10;
 export const MAX_FILE_BYTES = 50 * 1024 * 1024;

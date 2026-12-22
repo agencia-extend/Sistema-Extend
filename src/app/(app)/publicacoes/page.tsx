@@ -6,7 +6,7 @@ import { PageBody, PageHeader } from "@/components/app/page-header";
 import { EmptyState } from "@/components/app/states";
 import { buttonVariants } from "@/components/ui/button";
 import { todayKey } from "@/domain/media";
-import { getPublishTargets, listPosts, listReadyToSchedule } from "@/features/posts/queries";
+import { getPublishTargets, listPosts, listReadyToSchedule, listUpcoming } from "@/features/posts/queries";
 import { ReadyList } from "@/features/posts/components/ready-list";
 import { listClientProfiles } from "@/features/social/queries";
 import { PostList } from "@/features/posts/components/post-list";
@@ -36,11 +36,12 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
   const monthStart = `${month}-01`;
   const [y, m] = month.split("-").map(Number);
   const monthEnd = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
-  const [monthPosts, recent, targets, ready] = await Promise.all([
+  const [monthPosts, recent, targets, ready, upcomingAll] = await Promise.all([
     listPosts({ from: shiftIso(monthStart, 0), to: shiftIso(monthEnd, 1) }),
     listPosts({ from: shiftIso(today, -30), to: shiftIso(today, 1) }),
     current?.clientId && canPublish ? getPublishTargets(current.clientId) : Promise.resolve([]),
     current && !current.clientId ? Promise.resolve([]) : listReadyToSchedule(current?.clientId ?? null),
+    listUpcoming(),
   ]);
   const mine = <T extends { profileId: string }>(rows: T[]) => (current ? rows.filter((r) => r.profileId === current.id) : rows);
   const posts = mine(monthPosts);
@@ -49,6 +50,7 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
   const published = posts.filter((p) => p.status === "publicado").length;
   const errors = lastMonth.filter((p) => p.status === "erro");
   const latest = lastMonth.filter((p) => p.status === "publicado").reverse().slice(0, 6);
+  const upcoming = mine(upcomingAll);
   const dayPosts = day ? posts.filter((p) => spDay(p.scheduledAt) === day) : [];
 
   const href = (patch: { perfil?: string | null; mes?: string; dia?: string | null }) => {
@@ -118,6 +120,11 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
                 </section>
               )}
 
+              <section aria-labelledby="proximas" className="grid gap-2">
+                <h2 id="proximas" className="text-sm font-semibold">Próximas publicações <span className="font-normal text-muted-foreground tabular-nums">({upcoming.length})</span></h2>
+                {upcoming.length ? <PostList rows={upcoming} showClient={!current} canManage={canPublish} /> : <p className="rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground">Nada programado{current ? " neste perfil" : ""}. {canPublish ? (current ? "Use os botões acima para programar." : "Escolha um perfil à esquerda para programar.") : ""}</p>}
+              </section>
+
               <Planner month={month} posts={posts} today={today} selectedDay={day} dayHref={(d) => href({ dia: d === day ? null : d })} monthHref={(mes) => href({ mes, dia: null })} />
 
               {day && (
@@ -131,7 +138,7 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
 
               <section aria-labelledby="recentes" className="grid gap-2">
                 <h2 id="recentes" className="text-sm font-semibold">Publicadas recentemente</h2>
-                {latest.length ? <PostList rows={latest} showClient={!current} canManage={false} /> : <p className="rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground">Nenhuma publicação nos últimos 30 dias{current ? " neste perfil" : ""}.</p>}
+                {latest.length ? <PostList rows={latest} showClient={!current} canManage={canPublish} /> : <p className="rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground">Nenhuma publicação nos últimos 30 dias{current ? " neste perfil" : ""}.</p>}
               </section>
             </div>
           </div>

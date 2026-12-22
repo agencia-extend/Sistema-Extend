@@ -7,9 +7,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { FormAlert, FormField } from "@/components/app/form-field";
-import { POST_FORMAT_SHORT, POST_STATUS_LABEL, isoToSp, type PostStatus } from "@/domain/posts";
+import { POST_FORMAT_SHORT, POST_STATUS_LABEL, canDeletePost, isoToSp, type PostStatus } from "@/domain/posts";
 import { formatDateTime } from "@/domain/shared/dates";
-import { cancelPost, reschedulePost } from "@/features/posts/actions";
+import { cancelPost, deletePublishedPost, reschedulePost } from "@/features/posts/actions";
 import type { PostRow } from "@/features/posts/queries";
 import { reschedulePostSchema } from "@/features/posts/schemas";
 import { handleResult } from "@/lib/action-feedback";
@@ -21,6 +21,7 @@ const TONE: Record<PostStatus, string> = {
   publicado: "bg-success-soft text-success",
   erro: "bg-danger-soft text-danger",
   cancelado: "bg-muted text-muted-foreground",
+  excluido: "bg-muted text-muted-foreground",
 };
 
 /** Publicações programadas (do cliente ou de todos): situação, motivo do erro e ações. */
@@ -63,6 +64,15 @@ export function PostList({ rows, showClient = false, canManage }: { rows: PostRo
                 description={`${p.profileName}, ${formatDateTime(p.scheduledAt)}. Ela não sai; dá para reagendar depois.`}
                 confirmLabel="Cancelar publicação"
                 onConfirm={async () => handleResult(await cancelPost({ id: p.id }))}
+              />
+            )}
+            {canManage && canDeletePost(p) && (
+              <ConfirmDialog
+                trigger={<Button size="sm" variant="ghost" className="text-danger" aria-label={`Excluir o post de ${formatDateTime(p.scheduledAt)} em ${p.profileName}`}>Excluir</Button>}
+                title={`Excluir do ${p.platform === "instagram" ? "Instagram" : "Facebook"}?`}
+                description={`O post de ${formatDateTime(p.scheduledAt)} some de ${p.profileName} para todo mundo, com curtidas e comentários. Não dá para desfazer.`}
+                confirmLabel="Excluir da rede"
+                onConfirm={async () => handleResult(await deletePublishedPost({ id: p.id }))}
               />
             )}
           </div>

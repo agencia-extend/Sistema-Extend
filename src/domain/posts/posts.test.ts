@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { driveFileId, formatFromContent, formatProblem, instagramCaptionProblem, isoToSp, publishErrorMessage, spToIso } from "./index";
+import { canDeletePost, deleteErrorMessage, driveFileId, formatFromContent, formatProblem, instagramCaptionProblem, isoToSp, publishErrorMessage, spToIso } from "./index";
 
 describe("formatProblem", () => {
   it("feed: 1 a 10 imagens, sem vídeo", () => {
@@ -43,5 +43,14 @@ describe("Drive, horário e erros", () => {
     expect(formatFromContent("video_curto")).toBe("reels");
     expect(formatFromContent("carrossel")).toBe("feed");
     expect(formatFromContent("stories")).toBe("stories");
+  });
+  it("excluir: só o que já saiu, sem Stories; erros da Meta", () => {
+    expect(canDeletePost({ status: "publicado", format: "feed" })).toBe(true);
+    expect(canDeletePost({ status: "publicado", format: "stories" })).toBe(false);
+    expect(canDeletePost({ status: "agendado", format: "feed" })).toBe(false);
+    expect(deleteErrorMessage(100, 33, "Object does not exist")).toEqual({ gone: true, message: "" });
+    expect(deleteErrorMessage(190, undefined, undefined).message).toContain("expirou");
+    expect(deleteErrorMessage(10, undefined, undefined).message).toContain("instagram_manage_contents");
+    expect(deleteErrorMessage(1, undefined, "Erro").message).toBe("A Meta não excluiu: Erro");
   });
 });

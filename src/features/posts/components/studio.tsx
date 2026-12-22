@@ -71,6 +71,7 @@ const STATUS_TONE: Record<PostStatus, string> = {
   publicado: "border-success/40 bg-success-soft text-success",
   erro: "border-danger/40 bg-danger-soft text-danger",
   cancelado: "border-border bg-muted text-muted-foreground line-through",
+  excluido: "border-border bg-muted text-muted-foreground line-through",
 };
 
 /** Planejador do mês: grade no computador, lista de dias no celular. Tocar no dia mostra as publicações dele. */
